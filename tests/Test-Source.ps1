@@ -1,0 +1,25 @@
+[CmdletBinding()]
+param()
+$ErrorActionPreference='Stop'
+$root=Split-Path $PSScriptRoot -Parent
+$scratch=Join-Path ([IO.Path]::GetTempPath()) ('SixM-source-test-'+[guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($scratch)
+try {
+    $config='internal static class Build { internal const string Product="SixM isolated source test"; internal static readonly string FeedPin=""; }'
+    [IO.File]::WriteAllText("$scratch\Build.cs",$config)
+    $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    $refs=@('/r:System.Windows.Forms.dll','/r:System.Security.dll','/r:System.Web.Extensions.dll','/r:System.IO.Compression.dll')
+    $sources=@("$scratch\Build.cs","$root\setup\InstallStore.cs","$root\setup\SixM.cs")
+    & $compiler /nologo /warn:0 /target:winexe /platform:x64 "/out:$scratch\SixM.exe" @refs @sources
+    if ($LASTEXITCODE) {throw 'Installation manager build failed.'}
+    & $compiler /nologo /warn:0 /target:exe /platform:x64 /main:StoreTests "/out:$scratch\StoreTests.exe" @refs @sources "$PSScriptRoot\StoreTests.cs"
+    if ($LASTEXITCODE) {throw 'Store test build failed.'}
+    & "$scratch\StoreTests.exe" $scratch
+    if ($LASTEXITCODE) {throw 'Store tests failed.'}
+} finally {
+    $resolved=[IO.Path]::GetFullPath($scratch)
+    if ([IO.Path]::GetDirectoryName($resolved) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
+        [IO.Path]::GetFileName($resolved) -match '^SixM-source-test-[0-9a-f]{32}$') {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
