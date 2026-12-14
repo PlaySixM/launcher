@@ -1,26 +1,64 @@
 # SixM Launcher
 
-This repository contains the Windows installer, update verification and rollback code used by SixM Launcher **v0.2.31**. SixM licenses its original installer and updater source under [MPL-2.0](LICENSE). The desktop application and multiplayer runtime are distributed separately.
+SixM is a multiplayer platform for shared freeroam in a supported game installation. **SixM Online** is its official world. Players join a common marina area, see other connected players and can request shared vehicles through the in-game menu. Each player runs the game on their own PC. A separate dedicated server manages the session and distributes player and vehicle updates.
 
-## Install SixM on Windows
+**The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** publishes the Windows installer, update verification and rollback source under [MPL-2.0](LICENSE). The desktop application and multiplayer runtime are distributed separately.
 
-Start at the [official SixM website](https://sixm.win/) for player downloads. The public installer for v0.2.31 is pending a packaging fix.
+**Player release status:** v0.2.31 is the alpha candidate. Its public Windows installer is pending a packaging fix. When an approved installer is available, use the [official SixM website](https://sixm.win/) for the player download. GitHub’s **Code → Download ZIP** contains source code.
 
-You need Windows 10 or 11 on an x64 PC, an internet connection, a SixM account, a compatible game installation and Larp 1.3.0. Setup installs Microsoft Edge WebView2 if needed.
+## What you need
 
-1. When the installer is available, download **SixM Setup.exe** and its checksum. In PowerShell, open the download folder and run `Get-FileHash ".\SixM Setup.exe" -Algorithm SHA256`. Compare the full hash with the published checksum before running Setup.
-2. Run **SixM Setup.exe**, choose the installation folder and launch SixM when Setup finishes. Setup installs for your Windows user.
-3. Select **Sign in with your browser**. Create and verify an account if needed, then return to the launcher after signing in.
-4. In **Settings**, check the detected game and Larp folders. Use **Browse** to select either folder if detection missed it, then follow the preparation prompts.
-5. Select **SixM Online** in the launcher and choose **Join server**.
+- A Windows 10 or Windows 11 x64 PC and an internet connection. Setup installs Microsoft Edge WebView2 if needed.
+- A compatible local copy of the game. SixM reads the installed game and its build metadata. You supply the game files yourself.
+- A working **Larp 1.3.0** installation with a free-roam save, plus the **original full Larp 1.3.0 release ZIP**. Keep both the extracted installation and the ZIP. The launcher uses them for different steps.
+- A SixM account. You can create one during sign-in. Kerosene is optional.
 
-## In-game controls and compatibility
+## Install and sign in
 
-- Press **F8** during gameplay to open the native SixM mod menu. Choose **Spawn vehicle** there to request a vehicle other players can see.
-- **Kerosene 0.11.0-alpha** is optional. SixM supports the reviewed installation in your Larp folder. Vehicles spawned through Kerosene are visible only to you.
-- **Known issue:** Opening the pause menu or Settings can pause local gameplay and interrupt the server connection. If disconnected, return to the launcher and rejoin **SixM Online**.
+1. Once the public download is available, download **SixM Setup.exe** and its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
-### Build and test from source
+   ~~~powershell
+   Get-FileHash ".\SixM Setup.exe" -Algorithm SHA256
+   ~~~
+
+2. Run **SixM Setup.exe**, choose where to install the **launcher**, then launch SixM. This directory holds the launcher application. You select your existing game and host in the next steps.
+3. Select **Sign in with your browser**. Sign in on the SixM website or create an account and verify your email. Complete the browser prompt to return to the launcher.
+
+## Select your game files and prepare for multiplayer
+
+Open **Settings → Game installation**. Choose the installation profile you want to use and select **Larp** as its compatibility host. Try **Detect installation** first, then check the paths. If you have multiple Larp installations, choose the one you actually use for offline free roam.
+
+| Launcher field | What to select in Browse | How to recognise it |
+| --- | --- | --- |
+| **Host folder** | The extracted Larp installation that owns your free-roam save | Open the folder in Explorer. It should contain a `bin` folder with `larp.exe` inside. In the launcher select the parent of `bin`. |
+| **Game folder** | The directory containing the installed game executable and its package metadata | In the supported layout you’ll see `game_scarlett_master.exe` beside `MicrosoftGame.config` or `appxmanifest.xml`. Select that directory itself. |
+| **Prepare for multiplayer → Browse** | The original full Larp 1.3.0 release **ZIP file** | This picker expects a file. SixM verifies the archive hash before it prepares your profile. A ZIP you made from your extracted folder has a different hash. |
+
+Select **Prepare**. SixM verifies the host, game and archive, copies save data into an isolated launcher-managed profile and stages its multiplayer runtime there. Your original installation and saves stay in place. When preparation finishes, the host field can show **Prepared host**, pointing to SixM’s private copy.
+
+If detection finds nothing, use **Browse** for both directories. If **Game directory** fails, check that the executable and metadata are together in the selected folder. If **Original release** fails, reselect the full archive for the supported host version. If the launcher reports an incompatible build, choosing a different parent folder will not change that build.
+
+## Join and play
+
+Open **Servers**, select **SixM Online** and choose **Join server**. The launcher checks the prepared profile again, starts the game through Larp and connects the client to the server. Allow free roam to finish loading. You may briefly see your save’s original location before moving to the marina.
+
+- **F8** opens the native SixM mod menu. Use **Spawn vehicle** there to request a vehicle visible to other players.
+- **Kerosene 0.11.0-alpha** is an optional mod supported with the reviewed Larp setup. Its vehicle spawns are local to your game. Use SixM’s F8 menu for shared spawns.
+- **Known issue in v0.2.31:** Opening the pause menu or Settings can pause local gameplay and interrupt connectivity. If you disconnect, return to the launcher and rejoin **SixM Online**.
+
+## Where the project is headed
+
+| Area | Development goal |
+| --- | --- |
+| Freeroam stability | Make first joins, marina spawning and reconnects reliable, including when players open native menus. Reduce visible delays when another player moves or stops. |
+| Shared vehicles | Improve agreement between clients about who owns a vehicle, who is driving, which seats passengers occupy and when a disconnected player’s vehicle is removed. |
+| Native Online experience | Build out session navigation, character creation and wardrobe previews using in-game controls. Carry the selected appearance across clients and reconnects. |
+| Persistent world | Connect personal vehicles, properties and garages to persistent player state, then expand shared activities and races. |
+| Community servers | Simplify hosting and managing a world, and expand support for permissioned resources and approved shared assets. Community operators can find dedicated-server packages on the [hosting downloads page](https://sixm.win/developers/downloads/). |
+
+These are development priorities. The installation and gameplay instructions above describe the current alpha candidate.
+
+## Build and test from source
 
 On an x64 Windows machine with the .NET Framework 4.8 compiler, run from this repository:
 
