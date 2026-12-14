@@ -113,6 +113,25 @@ Section
   WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall SixM.exe" /S'
   WriteRegDWORD HKCU "${KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
+  ; Preserve third-party or user-replaced handlers, including machine-wide registrations.
+  System::Call 'advapi32::RegOpenKeyExW(p 0x80000000, w "${SCHEME}", i 0, i 0x20019, *p .r2) i.r3'
+  StrCmp $3 2 protocol_register
+  StrCmp $3 0 0 protocol_done
+  System::Call 'advapi32::RegCloseKey(p r2)'
+  ReadRegStr $0 HKCU "Software\Classes\${SCHEME}" "SixMInstallOwner"
+  StrCmp $0 $INSTDIR 0 protocol_done
+  ClearErrors
+  ReadRegStr $0 HKCU "Software\Classes\${SCHEME}\shell\open\command" ""
+  IfErrors protocol_register
+  StrCmp $0 '"$INSTDIR\SixM.exe" --from-browser "%1"' 0 protocol_done
+  protocol_register:
+  WriteRegStr HKCU "Software\Classes\${SCHEME}" "" "URL:SixM Online"
+  WriteRegStr HKCU "Software\Classes\${SCHEME}" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\${SCHEME}" "SixMInstallOwner" "$INSTDIR"
+  WriteRegStr HKCU "Software\Classes\${SCHEME}\DefaultIcon" "" '"$INSTDIR\SixM.exe",0'
+  WriteRegStr HKCU "Software\Classes\${SCHEME}\shell\open\command" "" '"$INSTDIR\SixM.exe" --from-browser "%1"'
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  protocol_done:
 SectionEnd
 
 Section "Uninstall"
@@ -134,6 +153,13 @@ Section "Uninstall"
   SetErrorLevel 6
   Abort
   clean:
+  ReadRegStr $0 HKCU "Software\Classes\${SCHEME}" "SixMInstallOwner"
+  StrCmp $0 $INSTDIR 0 protocol_kept
+  ReadRegStr $0 HKCU "Software\Classes\${SCHEME}\shell\open\command" ""
+  StrCmp $0 '"$INSTDIR\SixM.exe" --from-browser "%1"' 0 protocol_kept
+  DeleteRegKey HKCU "Software\Classes\${SCHEME}"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  protocol_kept:
   Delete "$SMPROGRAMS\${PRODUCT}\${PRODUCT}.lnk"
   Delete "$SMPROGRAMS\${PRODUCT}\Roll back SixM.lnk"
   RMDir "$SMPROGRAMS\${PRODUCT}"

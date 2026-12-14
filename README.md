@@ -1,6 +1,14 @@
 # SixM Launcher
 
-This source candidate contains the Windows installation manager, versioned package store, update verification, rollback and the branded NSIS wizard definition used by the SixM Launcher. The game, server and desktop multiplayer runtime are separate products. Product downloads are awaiting release approval.
+This repository contains the Windows installer, update verification and rollback code used by SixM Launcher **v0.2.31**. SixM licenses its original installer and updater source under [MPL-2.0](LICENSE). The desktop application and multiplayer runtime are distributed separately.
+
+### Installing and playing
+
+Open the **SixM Launcher Installation** distribution and run **SixM Setup.exe**. The v0.2.31 installer has SHA-256 `24B9B92707866119AB63FA96034744BDEC7B0E9D1E153108E41E640B55BFD0EA` and is unsigned.
+
+Press **F8** in game to open SixM's native mod menu. For additional modding tools, v0.2.31 also supports the reviewed Kerosene 0.11.0-alpha installation on SixM Online. Use F8 for vehicle spawns intended to be visible to other players. Kerosene vehicle spawns are local.
+
+**Known issue:** Opening Pause or Settings can pause local gameplay and may interrupt connectivity to the online server.
 
 ### Build and test from source
 

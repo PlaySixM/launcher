@@ -82,9 +82,18 @@ internal static class SixM {
         try { File.AppendAllText(Path.Combine(Path.GetTempPath(),"SixM-setup.log"), DateTime.UtcNow.ToString("s") + " " + message + Environment.NewLine); }
         catch (IOException) {}
     }
-    static int Run() {
+    static int Run(bool selectOfficial) {
         var state = InstallStore.Read(Root);
         string slot = InstallStore.Slot(Root, state.active);
+        if (selectOfficial && Version.Parse(InstallStore.VersionAt(slot)) < new Version(0,2,20)) {
+            Log("The active launcher version cannot open official server links.");
+            return 2;
+        }
+        if (selectOfficial) {
+            using (var selected = Process.Start(new ProcessStartInfo(InstallStore.Member(slot,"sixm_launcher.exe"),"--select-official-online"){WorkingDirectory=slot,UseShellExecute=false})) {
+                selected.WaitForExit(); return selected.ExitCode;
+            }
+        }
         var timer = Stopwatch.StartNew();
         Task<Downloaded> update = Task.Run(() => Download(state.highest));
         int code;
@@ -122,13 +131,16 @@ internal static class SixM {
     }
     [STAThread] static int Main(string[] a) {
         try {
-            if (a.Length == 0) {
+            bool browser = a.Length > 0 && a[0] == "--from-browser";
+            if (browser && (a.Length != 2 || !String.Equals(a[1],"sixm://join/official-online",StringComparison.Ordinal))) return 2;
+            if (a.Length == 0 || browser) {
                 var state = InstallStore.Read(Root);
                 var agent = InstallStore.Member(InstallStore.Slot(Root,state.active),"SixM.UpdateAgent.exe");
-                Process.Start(new ProcessStartInfo(agent,"run " + Quote(Root)){UseShellExecute=false});
+                if (browser && Version.Parse(InstallStore.VersionAt(Path.GetDirectoryName(agent))) < new Version(0,2,20)) return 2;
+                Process.Start(new ProcessStartInfo(agent,(browser ? "select-official " : "run ") + Quote(Root)){UseShellExecute=false});
                 return 0;
             }
-            if (a.Length == 2 && a[0]=="run") { Root=Path.GetFullPath(a[1]); return Run(); }
+            if (a.Length == 2 && (a[0]=="run" || a[0]=="select-official")) { Root=Path.GetFullPath(a[1]); return Run(a[0]=="select-official"); }
             if (a.Length == 5 && a[0]=="install") { Mutate(a[1],()=>InstallStore.Install(a[1],a[2],a[3],a[4],Self)); return 0; }
             if (a.Length == 2 && a[0]=="uninstall") { Mutate(a[1],()=>InstallStore.Remove(a[1])); return 0; }
             if (a.Length == 1 && (a[0]=="--rollback" || a[0]=="--rollback-ui")) {
