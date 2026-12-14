@@ -2,9 +2,17 @@
 
 SixM is a multiplayer platform for shared freeroam in a supported game installation. **SixM Online** is its official world. Players join a common marina area, see other connected players and can request shared vehicles through the in-game menu. Each player runs the game on their own PC. A separate dedicated server manages the session and distributes player and vehicle updates.
 
-**The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** publishes the Windows installer, update verification and rollback source under [MPL-2.0](LICENSE). The desktop application and multiplayer runtime are distributed separately.
+> **Alpha software.** SixM is in public alpha. Expect bugs, disconnects and breaking changes between versions.
 
-**[Download SixM Setup.exe for Windows x64](https://downloads.sixm.win/releases/0.2.31/SixM%20Setup.exe)** · v0.2.31 Alpha · [Installation guide and SHA-256 checksum](https://sixm.win/download/). This installer is unsigned. Windows may show an unknown publisher warning.
+**The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** holds the source of the Windows installer, the updater and rollback under [MPL-2.0](LICENSE), and hosts the installer on its [Releases](https://github.com/PlaySixM/launcher/releases) page. The desktop application and multiplayer runtime inside Setup are distributed as binaries only.
+
+## Download
+
+- **Official download page:** [sixm.win/download](https://sixm.win/download/) lists the current public version and its SHA-256 checksum. The installer itself is served from `downloads.sixm.win`.
+- **GitHub Releases:** each [release](https://github.com/PlaySixM/launcher/releases) attaches the same `SixM Setup.exe` with a `.sha256` file and release notes.
+- **Updates:** from v0.2.34 the launcher checks a signed update feed on `downloads.sixm.win` and installs only updates signed by the SixM release key. Older launchers do not update themselves; install the latest Setup once by hand.
+
+Setup is not yet Authenticode-signed, so Windows may show an unknown publisher warning. Check the SHA-256 before you run it (step 1 below).
 
 ## What you need
 
@@ -15,7 +23,7 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 
 ## Install and sign in
 
-1. Download **SixM Setup.exe** using the link above. The SixM download page lists its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
+1. Download **SixM Setup.exe** from one of the sources above. The download page and the `.sha256` file on each GitHub release list its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
    Get-FileHash ".\SixM Setup.exe" -Algorithm SHA256
@@ -44,7 +52,7 @@ Open **Servers**, select **SixM Online** and choose **Join server**. The launche
 
 - **F8** opens the native SixM mod menu. Use **Spawn vehicle** there to request a vehicle visible to other players.
 - **Kerosene 0.11.0-alpha** is an optional mod supported with the reviewed Larp setup. Its vehicle spawns are local to your game. Use SixM’s F8 menu for shared spawns.
-- **Known issue in v0.2.31:** Opening the pause menu or Settings can pause local gameplay and interrupt connectivity. If you disconnect, return to the launcher and rejoin **SixM Online**.
+- **Known issues** for each version are in its [release notes](https://github.com/PlaySixM/launcher/releases). If you disconnect, return to the launcher and rejoin **SixM Online**.
 
 ## Where the project is headed
 
@@ -57,6 +65,14 @@ Open **Servers**, select **SixM Online** and choose **Join server**. The launche
 | Community servers | Simplify hosting and managing a world, and expand support for permissioned resources and approved shared assets. Community operators can find dedicated-server packages on the [hosting downloads page](https://sixm.win/developers/downloads/). |
 
 These are development priorities. The installation and gameplay instructions above describe the current alpha candidate.
+
+## Host a server
+
+**SixM Online** is the official server and appears in the launcher's **Servers** list. To run your own world, use the dedicated server packages and guides on sixm.win:
+
+- [Dedicated server downloads](https://sixm.win/developers/downloads/) for Windows x64 and Ubuntu 24.04 x64, with SHA-256 checksums
+- [Community hosting guide](https://sixm.win/docs/community-hosting/) and [dedicated server reference](https://sixm.win/docs/dedicated-server/)
+- [Server directory](https://sixm.win/docs/server-directory/) and [server management](https://sixm.win/docs/server-management/)
 
 ## Build and test from source
 
@@ -72,8 +88,12 @@ Building the distributable **SixM Setup.exe** additionally requires NSIS 3, an a
 
 ### Release and repair
 
-Each installer identifies an immutable launcher version. Full package verification occurs before the active release changes. Rerunning Setup repairs installed content. The Start Menu rollback command restores the preceding verified version. Windows Installed Apps removes the launcher and leaves user settings in their profile. Feed signing and Windows publisher signing are separately provisioned by the release owner. The public distribution configuration should only reference signed, approved releases.
+Each installer identifies an immutable launcher version. Full package verification occurs before the active release changes. Rerunning Setup repairs installed content. The Start Menu rollback command restores the preceding verified version. Windows Installed Apps removes the launcher and leaves user settings in their profile. Update feeds are signed by the release owner with a key that never leaves their machine and is never stored in this repository. Windows publisher (Authenticode) signing is not in place yet.
 
 ### Source status
 
-The installer has been exercised with signed test manifests and the privately reviewed launcher packages. These tests do not certify a clean native Online session or extend rights to distribute the desktop app, game files, branding or other dependencies. See [licensing status](LICENSE) and [dependency notices](THIRD_PARTY_NOTICES.md).
+The installer has been exercised with signed test manifests and the privately reviewed launcher packages. These tests do not certify a clean native Online session. The `SixM Setup.exe` files on the Releases page bundle the compiled SixM launcher and runtime, which the project owner distributes for the public alpha as binaries only, together with third-party components under their own licences. Their notices are installed in the `notices` folder next to the launcher. See [licensing status](LICENSE) and [dependency notices](THIRD_PARTY_NOTICES.md).
+
+## Security
+
+Report vulnerabilities privately through [GitHub's private vulnerability reporting](https://github.com/PlaySixM/launcher/security/advisories/new), not in a public issue. See [SECURITY.md](SECURITY.md).

@@ -57,7 +57,8 @@ internal static class SixM {
         if (pin.Length == 0) return null;
         string directory = null;
         try {
-            var r = Inspect(fetch(Origin + "/releases/windows-x64/latest.p7m", 65536, null), pin);
+            // The signed feed sits beside the installers on the download host: one upload publishes a release.
+            var r = Inspect(fetch("https://downloads.sixm.win/releases/windows-x64/latest.p7m", 65536, null), pin);
             if (Version.Parse(r.version) <= Version.Parse(highest)) return null;
             directory = Path.Combine(Path.GetTempPath(),"SixM-update-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
