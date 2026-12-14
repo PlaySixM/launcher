@@ -2,7 +2,7 @@
 
 | Component | Use in this source candidate | Distribution |
 | --- | --- | --- |
-| SixM Setup source | Windows installer, manager and release checks | First-party source staged for owner review. The proposed public licence is pending. |
+| SixM Setup source | Windows installer, manager and release checks | SixM's original installer and updater source is available under the Mozilla Public License 2.0. |
 | MSix desktop launcher and UI host | Separately supplied executable and runtime interface | Their source, binaries, production artwork, credentials and runtime payloads are excluded. A separate grant covering the selected sources and contributors is required before publication. |
 | Microsoft .NET Framework, Windows APIs and SignTool | Build and platform dependencies | Supplied by Windows or the developer's Windows SDK installation. No Microsoft tool binaries are included. |
 | Microsoft Edge WebView2 | Required desktop rendering runtime | Obtain the approved signed Evergreen bootstrapper through the official Microsoft distribution route and review its redistribution terms before publication. No bootstrapper is in this source tree. |

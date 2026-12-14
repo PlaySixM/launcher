@@ -61,7 +61,9 @@ try {
     & $compiler /nologo /warn:0 /optimize+ /target:winexe /platform:x64 "/win32icon:$stage\sixm.ico" "/out:$stage\SixM.exe" /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll @source
     if ($LASTEXITCODE -ne 0) {throw 'Installation manager compilation failed'}
     Sign "$stage/SixM.exe"
+    $scheme=if($TestRegistration) {"sixm-test-$TestRegistration"} else {'sixm'}
     $defines=@(
+        "!define SCHEME ""$scheme"""
         "!define PRODUCT ""$product"""
         "!define KEY ""Software\Microsoft\Windows\CurrentVersion\Uninstall\$product"""
         "!define VERSION ""$version"""
