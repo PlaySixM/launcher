@@ -9,8 +9,8 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 ## Download
 
 - **Official download page:** [sixm.win/download](https://sixm.win/download/) lists the current public version and its SHA-256 checksum. The installer itself is served from `downloads.sixm.win`.
-- **GitHub Releases:** each [release](https://github.com/PlaySixM/launcher/releases) attaches the same `SixM Setup.exe` with a `.sha256` file and release notes. GitHub saves it as `SixM.Setup.exe`; the hash is identical.
-- **Updates:** from v0.2.34 the launcher checks a signed update feed on `downloads.sixm.win` and installs only updates signed by the SixM release key. Older launchers do not update themselves; install the latest Setup once by hand.
+- **GitHub Releases:** each [release](https://github.com/PlaySixM/launcher/releases) attaches the same `SixM Setup.exe` with a `.sha256` file and release notes. named `SixM-Setup-v<version>.exe` on GitHub.
+- **Updates:** from v0.2.37 the launcher checks a signed update feed on `downloads.sixm.win` at every start and installs new versions itself, accepting only updates signed by the SixM release key. Launchers older than v0.2.37 do not update themselves: install v0.2.37 once, and from then on updates are automatic.
 
 Setup is not yet Authenticode-signed, so Windows may show an unknown publisher warning. Check the SHA-256 before you run it (step 1 below).
 
@@ -26,7 +26,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 1. Download **SixM Setup.exe** from one of the sources above. The download page and the `.sha256` file on each GitHub release list its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
-   Get-FileHash ".\SixM Setup.exe" -Algorithm SHA256
+   Get-FileHash ".\SixM-Setup-v0.2.37.exe" -Algorithm SHA256
    ~~~
 
 2. Run **SixM Setup.exe**, choose where to install the **launcher**, then launch SixM. This directory holds the launcher application. You select your existing game and host in the next steps.
@@ -70,7 +70,9 @@ These are development priorities. The installation and gameplay instructions abo
 
 **SixM Online** is the official server and appears in the launcher's **Servers** list. To run your own world, use the dedicated server packages and guides on sixm.win:
 
-- [Dedicated server downloads](https://sixm.win/developers/downloads/) for Windows x64 and Ubuntu 24.04 x64, with SHA-256 checksums
+- **Pterodactyl:** download the [SixM egg](https://downloads.sixm.win/server/egg-sixm.json), import it (Admin > Nests > Import Egg), create a server from it and start it. It always installs the latest SixM server and prints the TLS pin players need to join.
+- **Linux or Windows:** the server artifacts are `https://downloads.sixm.win/server/<version>/sixm-server-<version>-linux-x64.tar.gz` or `-windows-x64.zip` (latest version: [latest.txt](https://downloads.sixm.win/server/latest.txt)), each with a `.sha256`. Unpack and run the start script.
+- **Your own PC:** **Host a Server** in the launcher.
 - [Community hosting guide](https://sixm.win/docs/community-hosting/) and [dedicated server reference](https://sixm.win/docs/dedicated-server/)
 - [Server directory](https://sixm.win/docs/server-directory/) and [server management](https://sixm.win/docs/server-management/)
 
