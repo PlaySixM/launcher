@@ -4,7 +4,7 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 
 **The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** publishes the Windows installer, update verification and rollback source under [MPL-2.0](LICENSE). The desktop application and multiplayer runtime are distributed separately.
 
-**Player release status:** v0.2.31 is the alpha candidate. Its public Windows installer is pending a packaging fix. When an approved installer is available, use the [official SixM website](https://sixm.win/) for the player download. GitHub’s **Code → Download ZIP** contains source code.
+**[Download SixM Setup.exe for Windows x64](https://downloads.sixm.win/releases/0.2.31/SixM%20Setup.exe)** · v0.2.31 Alpha · [Installation guide and SHA-256 checksum](https://sixm.win/download/). This installer is unsigned. Windows may show an unknown publisher warning.
 
 ## What you need
 
@@ -15,7 +15,7 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 
 ## Install and sign in
 
-1. Once the public download is available, download **SixM Setup.exe** and its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
+1. Download **SixM Setup.exe** using the link above. The SixM download page lists its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
    Get-FileHash ".\SixM Setup.exe" -Algorithm SHA256
