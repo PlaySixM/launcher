@@ -49,6 +49,10 @@ try {
         $release.channel -ceq 'public-alpha' -and $release.launcherAccountChannel -ceq 'production' -and
         $release.nativeMenu -ceq 'clean-profile-verified') {
         $audience='Public alpha with verified clean Online profile'
+    } elseif (!$TestRegistration -and !$PublisherThumbprint -and $FeedCertificateSha256) {
+        # Updates enabled without a paid Authenticode identity: the feed signature (pinned above) is what the
+        # updater trusts. Whether this build goes on the feed is the owner's call after testing it (New-UpdateFeed -OwnerTested).
+        $audience='Public alpha, owner tested'
     }
     $config='internal static class Build { internal const string Product = "'+$product+'"; internal static readonly string FeedPin = "'+$FeedCertificateSha256+'"; }'
     [IO.File]::WriteAllText("$stage/Build.cs",$config)
