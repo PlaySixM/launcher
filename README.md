@@ -2,13 +2,23 @@
 
 This repository contains the Windows installer, update verification and rollback code used by SixM Launcher **v0.2.31**. SixM licenses its original installer and updater source under [MPL-2.0](LICENSE). The desktop application and multiplayer runtime are distributed separately.
 
-### Installing and playing
+## Install SixM on Windows
 
-Open the **SixM Launcher Installation** distribution and run **SixM Setup.exe**. The v0.2.31 installer has SHA-256 `24B9B92707866119AB63FA96034744BDEC7B0E9D1E153108E41E640B55BFD0EA` and is unsigned.
+Start at the [official SixM website](https://sixm.win/) for player downloads. The public installer for v0.2.31 is pending a packaging fix.
 
-Press **F8** in game to open SixM's native mod menu. For additional modding tools, v0.2.31 also supports the reviewed Kerosene 0.11.0-alpha installation on SixM Online. Use F8 for vehicle spawns intended to be visible to other players. Kerosene vehicle spawns are local.
+You need Windows 10 or 11 on an x64 PC, an internet connection, a SixM account, a compatible game installation and Larp 1.3.0. Setup installs Microsoft Edge WebView2 if needed.
 
-**Known issue:** Opening Pause or Settings can pause local gameplay and may interrupt connectivity to the online server.
+1. When the installer is available, download **SixM Setup.exe** and its checksum. In PowerShell, open the download folder and run `Get-FileHash ".\SixM Setup.exe" -Algorithm SHA256`. Compare the full hash with the published checksum before running Setup.
+2. Run **SixM Setup.exe**, choose the installation folder and launch SixM when Setup finishes. Setup installs for your Windows user.
+3. Select **Sign in with your browser**. Create and verify an account if needed, then return to the launcher after signing in.
+4. In **Settings**, check the detected game and Larp folders. Use **Browse** to select either folder if detection missed it, then follow the preparation prompts.
+5. Select **SixM Online** in the launcher and choose **Join server**.
+
+## In-game controls and compatibility
+
+- Press **F8** during gameplay to open the native SixM mod menu. Choose **Spawn vehicle** there to request a vehicle other players can see.
+- **Kerosene 0.11.0-alpha** is optional. SixM supports the reviewed installation in your Larp folder. Vehicles spawned through Kerosene are visible only to you.
+- **Known issue:** Opening the pause menu or Settings can pause local gameplay and interrupt the server connection. If disconnected, return to the launcher and rejoin **SixM Online**.
 
 ### Build and test from source
 
