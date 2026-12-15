@@ -18,7 +18,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 
 - A Windows 10 or Windows 11 x64 PC and an internet connection. Setup installs Microsoft Edge WebView2 if needed.
 - A compatible local copy of the game. SixM reads the installed game and its build metadata. You supply the game files yourself.
-- A working **Larp 1.3.0** installation with a free-roam save, plus the **original full Larp 1.3.0 release ZIP**. Keep both the extracted installation and the ZIP. The launcher uses them for different steps.
+- A working compatibility host with a free-roam save: **LarpCity 1.3.0** (also 1.3.1 and 1.4-rc.1) or **VODKA 0.7.0 to 0.7.5**, plus its **original release ZIP**. Keep both the extracted installation and the ZIP. The launcher uses them for different steps. VODKA also needs its Direct3D 12 runtime, installed from VODKA's own launcher (Runtimes).
 - A SixM account. You can create one during sign-in. Kerosene is optional.
 
 ## Install and sign in
@@ -26,7 +26,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 1. Download **SixM Setup.exe** from one of the sources above. The download page and the `.sha256` file on each GitHub release list its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
-   Get-FileHash ".\SixM-Setup-v0.2.38.exe" -Algorithm SHA256
+   Get-FileHash ".\SixM-Setup-v0.2.40.exe" -Algorithm SHA256
    ~~~
 
 2. Run **SixM Setup.exe**, choose where to install the **launcher**, then launch SixM. This directory holds the launcher application. You select your existing game and host in the next steps.
