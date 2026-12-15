@@ -9,7 +9,7 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 ## Download
 
 - **Official download page:** [sixm.win/download](https://sixm.win/download/) lists the current public version and its SHA-256 checksum. The installer itself is served from `downloads.sixm.win`.
-- **GitHub Releases:** each [release](https://github.com/PlaySixM/launcher/releases) attaches the same `SixM Setup.exe` with a `.sha256` file and release notes. named `SixM-Setup-v<version>.exe` on GitHub.
+- **GitHub Releases:** each [release](https://github.com/PlaySixM/launcher/releases) attaches the same installer, named `SixM-Setup-v<version>.exe` on GitHub, with a `.sha256` file and release notes.
 - **Updates:** from v0.2.37 the launcher checks a signed update feed on `downloads.sixm.win` at every start and installs new versions itself, accepting only updates signed by the SixM release key. On v0.2.37 or later you never need to download SixM again; older launchers install the latest version once.
 
 Setup is not yet Authenticode-signed, so Windows may show an unknown publisher warning. Check the SHA-256 before you run it (step 1 below).
