@@ -10,7 +10,7 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 
 - **Official download page:** [sixm.win/download](https://sixm.win/download/) lists the current public version and its SHA-256 checksum. The installer itself is served from `downloads.sixm.win`.
 - **GitHub Releases:** each [release](https://github.com/PlaySixM/launcher/releases) attaches the same `SixM Setup.exe` with a `.sha256` file and release notes. named `SixM-Setup-v<version>.exe` on GitHub.
-- **Updates:** from v0.2.37 the launcher checks a signed update feed on `downloads.sixm.win` at every start and installs new versions itself, accepting only updates signed by the SixM release key. Launchers older than v0.2.37 do not update themselves: install v0.2.37 once, and from then on updates are automatic.
+- **Updates:** from v0.2.37 the launcher checks a signed update feed on `downloads.sixm.win` at every start and installs new versions itself, accepting only updates signed by the SixM release key. On v0.2.37 or later you never need to download SixM again; older launchers install the latest version once.
 
 Setup is not yet Authenticode-signed, so Windows may show an unknown publisher warning. Check the SHA-256 before you run it (step 1 below).
 
@@ -26,7 +26,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 1. Download **SixM Setup.exe** from one of the sources above. The download page and the `.sha256` file on each GitHub release list its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
-   Get-FileHash ".\SixM-Setup-v0.2.37.exe" -Algorithm SHA256
+   Get-FileHash ".\SixM-Setup-v0.2.38.exe" -Algorithm SHA256
    ~~~
 
 2. Run **SixM Setup.exe**, choose where to install the **launcher**, then launch SixM. This directory holds the launcher application. You select your existing game and host in the next steps.
