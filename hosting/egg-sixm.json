@@ -23,7 +23,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\n# SixM community server: installs or updates the Linux server artifact in sixm-server/.\n# The data directory (sixm-data/: configuration, resources, database and the TLS identity)\n# is never touched, so a reinstall or a version change keeps the world and its pin.\nset -euo pipefail\ncd \"${INSTALL_DIR:-/mnt/server}\"\nVERSION=\"${SIXM_VERSION:-latest}\"\nif ! command -v curl > /dev/null; then apt-get update -qq && apt-get install -y -qq curl ca-certificates tar gzip; fi\nif [ \"$VERSION\" = \"latest\" ] && [ -z \"${DOWNLOAD_URL:-}\" ]; then\n  VERSION=$(curl -fsSL --proto '=https' https://downloads.sixm.win/server/latest.txt | tr -d '[:space:]')\n  echo \"Latest SixM server: $VERSION\"\nfi\n[[ \"$VERSION\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo \"SIXM_VERSION must be latest or look like 0.2.37\"; exit 1; }\nNAME=\"sixm-server-${VERSION}-linux-x64\"\nURL=\"${DOWNLOAD_URL:-https://downloads.sixm.win/server/${VERSION}/${NAME}.tar.gz}\"\ncase \"$URL\" in https://*|file://*) ;; *) echo \"DOWNLOAD_URL must be an https:// address\"; exit 1 ;; esac\necho \"Downloading $URL\"\nrm -rf .sixm-download && mkdir .sixm-download\ncurl -fsSL --proto '=https,file' -o \".sixm-download/$NAME.tar.gz\" \"$URL\"\ncurl -fsSL --proto '=https,file' -o \".sixm-download/$NAME.tar.gz.sha256\" \"$URL.sha256\"\nexpected=$(cut -d' ' -f1 \".sixm-download/$NAME.tar.gz.sha256\")\nactual=$(sha256sum \".sixm-download/$NAME.tar.gz\" | cut -d' ' -f1)\n[ -n \"$expected\" ] && [ \"$expected\" = \"$actual\" ] || { echo \"Checksum mismatch: expected $expected, got $actual\"; exit 1; }\ntar -xzf \".sixm-download/$NAME.tar.gz\" -C .sixm-download\n(cd \".sixm-download/$NAME\" && sha256sum --quiet -c SHA256SUMS)\nrm -rf sixm-server.old\n[ -d sixm-server ] && mv sixm-server sixm-server.old\nmv \".sixm-download/$NAME\" sixm-server\nrm -rf .sixm-download sixm-server.old\ncat sixm-server/BUILDINFO\necho \"Installed SixM server $VERSION. The first start writes sixm-data/ and prints the TLS pin.\"\n",
+            "script": "#!/bin/bash\n# SixM community server: installs or updates the Linux server artifact in sixm-server/.\n# The data directory (sixm-data/: configuration, resources, database and the TLS identity)\n# is never touched, so a reinstall or a version change keeps the world and its pin.\nset -euo pipefail\numask 077\ncd \"${INSTALL_DIR:-/mnt/server}\"\nVERSION=\"${SIXM_VERSION:-latest}\"\nif ! command -v curl > /dev/null; then apt-get update -qq && apt-get install -y -qq curl ca-certificates tar gzip; fi\nif [ \"$VERSION\" = \"latest\" ] && [ -z \"${DOWNLOAD_URL:-}\" ]; then\n  VERSION=$(curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 https://downloads.sixm.win/server/latest.txt | tr -d '[:space:]')\n  echo \"Latest SixM server: $VERSION\"\nfi\n[[ \"$VERSION\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?(-[0-9A-Za-z.]+)?$ ]] || { echo \"SIXM_VERSION must be latest or look like 0.2.37 or 0.2.41.7\"; exit 1; }\nNAME=\"sixm-server-${VERSION}-linux-x64\"\nURL=\"${DOWNLOAD_URL:-https://downloads.sixm.win/server/${VERSION}/${NAME}.tar.gz}\"\ncase \"$URL\" in https://*) ;; *) echo \"DOWNLOAD_URL must be an https:// address\"; exit 1 ;; esac\necho \"Downloading $URL\"\nrm -rf .sixm-download && mkdir .sixm-download\ncurl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 -o \".sixm-download/$NAME.tar.gz\" \"$URL\"\ncurl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 -o \".sixm-download/$NAME.tar.gz.sha256\" \"$URL.sha256\"\nexpected=$(cut -d' ' -f1 \".sixm-download/$NAME.tar.gz.sha256\")\n[[ \"$expected\" =~ ^[0-9a-fA-F]{64}$ ]] || { echo \"Invalid checksum file\"; exit 1; }\nactual=$(sha256sum \".sixm-download/$NAME.tar.gz\" | cut -d' ' -f1)\n[ \"${expected,,}\" = \"$actual\" ] || { echo \"Checksum mismatch: expected $expected, got $actual\"; exit 1; }\nwhile IFS= read -r member; do\n  case \"$member\" in\n    /*|*../*|*/..|..|*\"/..\"/*) echo \"Archive contains unsafe path: $member\"; exit 1 ;;\n    \"$NAME\"|\"$NAME\"/*) ;;\n    *) echo \"Archive entry outside $NAME/: $member\"; exit 1 ;;\n  esac\ndone < <(tar -tzf \".sixm-download/$NAME.tar.gz\")\nwhile IFS= read -r listing; do\n  case \"$listing\" in\n    -*|d*) ;;\n    *) echo \"Archive contains unsupported entry type: ${listing%% *}\"; exit 1 ;;\n  esac\ndone < <(tar -tvzf \".sixm-download/$NAME.tar.gz\")\ntar --no-same-owner --no-same-permissions -xzf \".sixm-download/$NAME.tar.gz\" -C .sixm-download\nif grep -Eq '(^|[[:space:]])(/|\\.\\./|.*/\\.\\.(/|$))' \".sixm-download/$NAME/SHA256SUMS\"; then echo \"SHA256SUMS contains unsafe path\"; exit 1; fi\n(cd \".sixm-download/$NAME\" && sha256sum --quiet -c SHA256SUMS)\nrm -rf sixm-server.old\n[ -d sixm-server ] && mv sixm-server sixm-server.old\nmv \".sixm-download/$NAME\" sixm-server\nrm -rf .sixm-download sixm-server.old\ncat sixm-server/BUILDINFO\necho \"Installed SixM server $VERSION. The first start writes sixm-data/ and prints the TLS pin.\"\n",
             "container": "ghcr.io/parkervcp/installers:debian",
             "entrypoint": "bash"
         }
@@ -36,7 +36,7 @@
             "default_value": "My SixM server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|between:1,64|regex:/^[^\"\\\\$`]+$/",
+            "rules": "required|string|between:1,64|regex:/^[^[:cntrl:]\"\\\\$`]+$/",
             "field_type": "text"
         },
         {
@@ -46,7 +46,7 @@
             "default_value": "SixM community freeroam. Press F8 to spawn a vehicle.",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:240|regex:/^[^\"\\\\$`]*$/",
+            "rules": "nullable|string|max:240|regex:/^[^[:cntrl:]\"\\\\$`]*$/",
             "field_type": "text"
         },
         {
@@ -66,7 +66,7 @@
             "default_value": "latest",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|string|regex:/^(latest|\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.]+)?)$/",
+            "rules": "required|string|regex:/^(latest|\\d+\\.\\d+\\.\\d+(\\.\\d+)?(-[0-9A-Za-z.]+)?)$/",
             "field_type": "text"
         },
         {

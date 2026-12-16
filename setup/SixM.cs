@@ -15,7 +15,21 @@ internal static class SixM {
     const string Origin = "https://sixm.win";
     static string Root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
     static readonly string Self = System.Reflection.Assembly.GetExecutingAssembly().Location;
-    static string Quote(string path) { return "\"" + path + "\""; }
+    static SixM() {
+        try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288; }
+        catch (NotSupportedException) { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; }
+    }
+    static string SafePath(string path) {
+        if (String.IsNullOrEmpty(path) || path.IndexOfAny(new[] { '"', '\r', '\n', '\0' }) >= 0)
+            throw new InvalidDataException("Invalid installation path.");
+        return Path.GetFullPath(path).TrimEnd('\\');
+    }
+    internal static string Quote(string path) {
+        string clean = SafePath(path);
+        int trailing = 0;
+        for (int i = clean.Length - 1; i >= 0 && clean[i] == '\\'; i--) trailing++;
+        return "\"" + clean + new string('\\', trailing) + "\"";
+    }
     static byte[] Fetch(string url, long limit, Stream destination) {
         var request = (HttpWebRequest)WebRequest.Create(url);
         request.AllowAutoRedirect = false; request.Timeout = 12000; request.ReadWriteTimeout = 20000;
@@ -42,6 +56,9 @@ internal static class SixM {
         using (var sha = SHA256.Create())
             if (!String.Equals(InstallStore.Hex(sha.ComputeHash(signer.Certificate.RawData)), pin, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Untrusted release signer.");
+        DateTime now = DateTime.UtcNow;
+        if (now < signer.Certificate.NotBefore.ToUniversalTime() || now > signer.Certificate.NotAfter.ToUniversalTime())
+            throw new InvalidDataException("Release signing certificate is outside its validity window.");
         cms.CheckSignature(true);
         var release = InstallStore.Json.Deserialize<Release>(System.Text.Encoding.UTF8.GetString(cms.ContentInfo.Content));
         if (release == null || release.schema != 1 || !Regex.IsMatch(release.version ?? "",@"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$") ||
@@ -62,8 +79,10 @@ internal static class SixM {
             if (Version.Parse(r.version) <= Version.Parse(highest)) return null;
             directory = Path.Combine(Path.GetTempPath(),"SixM-update-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
+            InstallStore.Plain(directory);
             string file = Path.Combine(directory, "SixM Setup.exe");
-            using (var output = new FileStream(file, FileMode.CreateNew)) { fetch(r.url, r.size, output); if (output.Length != r.size) throw new EndOfStreamException(); }
+            InstallStore.Plain(file);
+            using (var output = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { fetch(r.url, r.size, output); if (output.Length != r.size) throw new EndOfStreamException(); }
             if (!String.Equals(InstallStore.Hash(file), r.sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Update checksum mismatch.");
             // Retain the authenticated digest in memory until the installer starts.
             return new Downloaded {File=file, Hash=r.sha256};
@@ -75,12 +94,20 @@ internal static class SixM {
     }
     static void CleanUpdate(string dir) {
         try {
-            File.Delete(Path.Combine(dir,"SixM Setup.exe"));
-            Directory.Delete(dir);
+            InstallStore.Plain(dir);
+            string file = Path.Combine(dir,"SixM Setup.exe");
+            if (File.Exists(file)) { InstallStore.Plain(file); File.Delete(file); }
+            if (Directory.Exists(dir)) Directory.Delete(dir);
         } catch (IOException) {}
     }
     static void Log(string message) {
-        try { File.AppendAllText(Path.Combine(Path.GetTempPath(),"SixM-setup.log"), DateTime.UtcNow.ToString("s") + " " + message + Environment.NewLine); }
+        try {
+            string logPath = Path.Combine(Path.GetTempPath(),"SixM-setup.log");
+            InstallStore.Plain(logPath);
+            string safe = (message ?? "").Replace('\r', ' ').Replace('\n', ' ');
+            if (safe.Length > 512) safe = safe.Substring(0, 512);
+            File.AppendAllText(logPath, DateTime.UtcNow.ToString("s") + " " + safe + Environment.NewLine);
+        }
         catch (IOException) {}
     }
     static int Run(bool selectOfficial) {
@@ -112,10 +139,13 @@ internal static class SixM {
     }
     internal static void ApplyUpdate(Downloaded file,string installRoot) {
             string dir = Path.GetDirectoryName(file.File);
+            string cleanRoot = SafePath(installRoot);
+            InstallStore.Plain(cleanRoot);
             try {
+                InstallStore.Plain(file.File);
                 using (var held = new FileStream(file.File,FileMode.Open,FileAccess.Read,FileShare.Read)) {
                     if (InstallStore.Hash(held) != file.Hash.ToUpperInvariant()) throw new InvalidDataException("Update changed.");
-                    using (var installer = Process.Start(new ProcessStartInfo(file.File,"/S /D=" + installRoot){UseShellExecute=false})) {
+                    using (var installer = Process.Start(new ProcessStartInfo(file.File,"/S /D=" + cleanRoot){UseShellExecute=false})) {
                         installer.WaitForExit(); if (installer.ExitCode != 0) throw new IOException("Update setup exited " + installer.ExitCode);
                     }
                 }

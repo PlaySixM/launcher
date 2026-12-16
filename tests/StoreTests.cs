@@ -62,6 +62,19 @@ internal static class StoreTests {
         InstallStore.Remove(root);
         Require(File.Exists(Path.Combine(root,"user-owned.txt")) && !Directory.Exists(InstallStore.Slot(root,initial)),
                 "Uninstall did not respect generation ownership.");
-        Console.WriteLine("Clean install, update integrity, upgrade, repair, rollback and removal passed.");
+
+        // Security regressions: path traversal, device names, safe quoting, TLS 1.2+ enforcement.
+        foreach (string bad in new[] { "../escape", "a/../b", "CON", "NUL.txt", "sub/trailing.", "a\\b" }) {
+            bool threw = false;
+            try { InstallStore.Member(root, bad); } catch (InvalidDataException) { threw = true; }
+            Require(threw, "Unsafe package entry accepted: " + bad);
+        }
+        bool quoteThrew = false;
+        try { SixM.Quote("C:\\bad\"path"); } catch (InvalidDataException) { quoteThrew = true; }
+        Require(quoteThrew, "Embedded quote in path was not rejected.");
+        Require(SixM.Quote("C:\\Program Files\\SixM\\") == "\"C:\\Program Files\\SixM\"", "Quote did not normalize path safely.");
+        Require(((int)System.Net.ServicePointManager.SecurityProtocol & 3072) == 3072, "TLS 1.2 was not enabled.");
+
+        Console.WriteLine("Clean install, update integrity, upgrade, repair, rollback, removal and security checks passed.");
     }
 }
