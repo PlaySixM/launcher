@@ -18,7 +18,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 
 - A Windows 10 or Windows 11 x64 PC and an internet connection. Setup installs Microsoft Edge WebView2 if needed.
 - A compatible local copy of the game. SixM reads the installed game and its build metadata. You supply the game files yourself.
-- A working compatibility host with a free-roam save: **LarpCity 1.3.0** (also 1.3.1 and 1.4-rc.1) or **VODKA 0.7.0 to 0.7.5**, plus its **original release ZIP**. Keep both the extracted installation and the ZIP. The launcher uses them for different steps. VODKA also needs its Direct3D 12 runtime, installed from VODKA's own launcher (Runtimes).
+- A working compatibility host with a free-roam save: **LarpCity 1.3.0** (also 1.3.1 and 1.4-rc.1), **VODKA 0.7.0 to 0.7.6** or **VODKA RDNA 1.4.0**. From v0.2.41 the launcher prepares the host from its installed folder, so the original release ZIP is no longer needed. A host build SixM has not reviewed yet still starts, with a warning. VODKA also needs its Direct3D 12 runtime, installed from VODKA's own launcher (Runtimes).
 - A SixM account. You can create one during sign-in. Kerosene is optional.
 
 ## Install and sign in
@@ -26,7 +26,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 1. Download **SixM Setup.exe** from one of the sources above. The download page and the `.sha256` file on each GitHub release list its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
-   Get-FileHash ".\SixM-Setup-v0.2.40.exe" -Algorithm SHA256
+   Get-FileHash ".\SixM-Setup-v0.2.41.exe" -Algorithm SHA256
    ~~~
 
 2. Run **SixM Setup.exe**, choose where to install the **launcher**, then launch SixM. This directory holds the launcher application. You select your existing game and host in the next steps.
@@ -40,9 +40,9 @@ Open **Settings → Game installation**. Choose the installation profile you wan
 | --- | --- | --- |
 | **Host folder** | The extracted Larp installation that owns your free-roam save | Open the folder in Explorer. It should contain a `bin` folder with `larp.exe` inside. In the launcher select the parent of `bin`. |
 | **Game folder** | The directory containing the installed game executable and its package metadata | In the supported layout you’ll see `game_scarlett_master.exe` beside `MicrosoftGame.config` or `appxmanifest.xml`. Select that directory itself. |
-| **Prepare for multiplayer → Browse** | The original full Larp 1.3.0 release **ZIP file** | This picker expects a file. SixM verifies the archive hash before it prepares your profile. A ZIP you made from your extracted folder has a different hash. |
+| **Prepare for multiplayer → Browse** | Optional from v0.2.41: the original release **ZIP file** | Not needed: SixM prepares your profile from the installed host folder. Launchers before v0.2.41 ask for the original archive and check its hash; a ZIP you made from your extracted folder has a different hash. |
 
-Select **Prepare**. SixM verifies the host, game and archive, copies save data into an isolated launcher-managed profile and stages its multiplayer runtime there. Your original installation and saves stay in place. When preparation finishes, the host field can show **Prepared host**, pointing to SixM’s private copy.
+Select **Prepare**. SixM verifies the host and game, copies save data into an isolated launcher-managed profile and stages its multiplayer runtime there. Your original installation and saves stay in place. When preparation finishes, the host field can show **Prepared host**, pointing to SixM’s private copy.
 
 If detection finds nothing, use **Browse** for both directories. If **Game directory** fails, check that the executable and metadata are together in the selected folder. If **Original release** fails, reselect the full archive for the supported host version. If the launcher reports an incompatible build, choosing a different parent folder will not change that build.
 
