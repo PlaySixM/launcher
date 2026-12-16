@@ -16,6 +16,9 @@ internal static class InstallStore {
     internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
     const string Pointer = "sixm-install.json";
     const string Owner = ".sixm-install-4ec2bd6b";
+    const int MaxEntries = 20000;
+    const long MaxEntryBytes = 512L * 1024 * 1024;
+    const long MaxTotalBytes = 2L * 1024 * 1024 * 1024;
     internal static string Hex(byte[] bytes) { return BitConverter.ToString(bytes).Replace("-", ""); }
     internal static string Hash(Stream stream) { using (var sha = SHA256.Create()) return Hex(sha.ComputeHash(stream)); }
     internal static string Hash(string path) { using (var f = File.OpenRead(path)) return Hash(f); }
@@ -27,9 +30,13 @@ internal static class InstallStore {
     }
     internal static string Member(string root, string name) {
         if (String.IsNullOrEmpty(name) || name.Split('/').Any(s => !Regex.IsMatch(s, @"^[A-Za-z0-9_. -]+$") ||
-            s.EndsWith(".") || s.EndsWith(" ") || Regex.IsMatch(s, @"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)", RegexOptions.IgnoreCase)))
+            s == "." || s == ".." || s.EndsWith(".") || s.EndsWith(" ") ||
+            Regex.IsMatch(s, @"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)", RegexOptions.IgnoreCase)))
             throw new InvalidDataException("Invalid file name in launcher package.");
-        string path = Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar));
+        string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        string path = Path.GetFullPath(Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar)));
+        if (!path.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Package entry escapes installation root.");
         Plain(path);
         return path;
     }
@@ -40,6 +47,8 @@ internal static class InstallStore {
     internal static State Read(string root) {
         string file = Member(root, Pointer);
         var state = Json.Deserialize<State>(File.ReadAllText(file));
+        if (state == null || state.active == null || state.highest == null)
+            throw new InvalidDataException("Invalid installation state.");
         Slot(root, state.active);
         if (state.previous != null) Slot(root, state.previous);
         Version.Parse(state.highest);
@@ -77,6 +86,8 @@ internal static class InstallStore {
     }
     internal static string VersionAt(string path) {
         var data = Json.Deserialize<Dictionary<string, object>>(File.ReadAllText(Member(path, "freeroam-version.json")));
+        if (data == null || !data.ContainsKey("launcherVersion") || !(data["launcherVersion"] is string))
+            throw new InvalidDataException("Invalid release version.");
         var value = (string)data["launcherVersion"];
         if (!Regex.IsMatch(value, @"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")) throw new InvalidDataException("Invalid release version.");
         return value;
@@ -104,13 +115,28 @@ internal static class InstallStore {
                 if (!String.Equals(Hash(f), pin, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Installer payload integrity check failed.");
                 f.Position = 0;
                 using (var z = new ZipArchive(f, ZipArchiveMode.Read)) {
+                    if (z.Entries.Count == 0 || z.Entries.Count > MaxEntries) throw new InvalidDataException("Invalid package entry count.");
                     var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    long totalBytes = 0;
+                    var buffer = new byte[81920];
                     foreach (var e in z.Entries) {
                         if (!names.Add(e.FullName)) throw new InvalidDataException("Duplicate entry.");
+                        if (e.Length > MaxEntryBytes) throw new InvalidDataException("Package entry exceeds size limit.");
                         string path = Member(slot, e.FullName);
                         Directory.CreateDirectory(Path.GetDirectoryName(path));
-                        using (var output = new FileStream(path, FileMode.CreateNew))
-                        using (var input = e.Open()) input.CopyTo(output);
+                        Plain(path);
+                        using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                        using (var input = e.Open()) {
+                            long entryBytes = 0;
+                            int n;
+                            while ((n = input.Read(buffer, 0, buffer.Length)) > 0) {
+                                entryBytes += n;
+                                totalBytes += n;
+                                if (entryBytes > MaxEntryBytes || totalBytes > MaxTotalBytes)
+                                    throw new InvalidDataException("Package extraction exceeded size limit.");
+                                output.Write(buffer, 0, n);
+                            }
+                        }
                     }
                     var rows = Rows(File.ReadAllText(Member(slot, "manifest.json")));
                     if (!names.SetEquals(rows.Select(r => r.file).Concat(new[]{"manifest.json"}))) throw new InvalidDataException("Inventory mismatch.");
