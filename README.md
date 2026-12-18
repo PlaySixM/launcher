@@ -1,6 +1,6 @@
 # SixM Launcher
 
-SixM is a multiplayer platform for shared freeroam in a supported game installation. **SixM Online** is its official world. Players join a common marina area, see other connected players and can request shared vehicles through the in-game menu. Each player runs the game on their own PC. A separate dedicated server manages the session and distributes player and vehicle updates.
+SixM is a multiplayer platform for shared freeroam in a supported game installation. **SixM Online** is its official world. Players can meet at the marina, see one another on the map and request shared vehicles through the in-game menu. Each player runs the game on their own PC. A separate dedicated server manages the session and distributes player and vehicle updates.
 
 > **Alpha software.** SixM is in public alpha. Expect bugs, disconnects and breaking changes between versions.
 
@@ -48,11 +48,17 @@ If detection finds nothing, use **Browse** for both directories. If **Game direc
 
 ## Join and play
 
-Open **Servers**, select **SixM Online** and choose **Join server**. The launcher checks the prepared profile again, starts the game through Larp and connects the client to the server. Allow free roam to finish loading. You may briefly see your save’s original location before moving to the marina.
+1. In the launcher, open **Servers → SixM Online → Join server**. SixM checks your multiplayer profile, starts the game and connects you to the server.
+2. **Let free roam finish loading.** You may appear at the location from your offline save. Once you can control your character, stay in game and allow about **20–30 seconds** for SixM to move you automatically. Loading times vary.
+3. **Look for your online spawn.** If **Start at Home** is enabled and your apartment entrance is clear, you’ll arrive there. Otherwise, SixM teleports you to the **marina**, the shared spawn and meeting point for SixM Online. To start at the marina next time, turn off **F8 → Online → Apartments → Start at Home**.
+4. To meet a friend who spawned elsewhere, open **F8 → Online → Players** and set a waypoint to them. Press **Y** for text chat or hold **N** to talk to nearby players.
 
-- **F8** opens the native SixM mod menu. Use **Spawn vehicle** there to request a vehicle visible to other players.
-- **Kerosene 0.11.0-alpha** is an optional mod supported with the reviewed Larp setup. Its vehicle spawns are local to your game. Use SixM’s F8 menu for shared spawns.
-- **Known issues** for each version are in its [release notes](https://github.com/PlaySixM/launcher/releases). If you disconnect, return to the launcher and rejoin **SixM Online**.
+### In-game menus
+
+- Press **F8** to open the native SixM menu. Use **Online → Controls** to check your key bindings. Choose **Spawn vehicle** when you want other players to see and ride in your vehicle.
+- **Kerosene 0.11.0-alpha** is optional on SixM Online. If installed, open its menu for additional player and vehicle settings. Some changes only affect your game, including vehicles spawned through Kerosene.
+
+See the [player guide](https://sixm.win/docs/player-alpha/) for setup and controls.\n\n- **Known issues** for each version are in its [release notes](https://github.com/PlaySixM/launcher/releases). If you disconnect, return to the launcher and rejoin **SixM Online**.
 
 ## Where the project is headed
 
