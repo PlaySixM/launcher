@@ -13,11 +13,13 @@ InstallDir "$LOCALAPPDATA\Programs\${PRODUCT}"
 InstallDirRegKey HKCU "${KEY}" "InstallLocation"
 SetCompressor zlib
 BrandingText "SixM"
-VIProductVersion "${VERSION}.0"
+; VERSION: what players see (0.2.41). BUILD_VERSION: the release build, with a hotfix number for silent hotfixes
+; (0.2.41.1); the update feed, the agent and the install state use it. VI_VERSION: four numbers for Windows.
+VIProductVersion "${VI_VERSION}"
 VIAddVersionKey /LANG=1033 "ProductName" "SixM Launcher"
 VIAddVersionKey /LANG=1033 "FileDescription" "SixM Setup"
-VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
-VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=1033 "ProductVersion" "${BUILD_VERSION}"
+VIAddVersionKey /LANG=1033 "FileVersion" "${BUILD_VERSION}"
 VIAddVersionKey /LANG=1033 "CompanyName" "SixM"
 VIAddVersionKey /LANG=1033 "Comments" "${RELEASE_AUDIENCE}"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "SixM contributors"
@@ -27,6 +29,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "SixM contributors"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\SixM.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open SixM Launcher"
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckFolder
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -60,6 +63,33 @@ Function WebViewReady
   SetRegView 64
 FunctionEnd
 
+Function ExtractBroker
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  File "SixM.exe"
+FunctionEnd
+
+Function CheckFolder
+  SetRegView 64
+  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
+  StrCmp $0 "" check
+  StrCmp $0 $INSTDIR check
+  MessageBox MB_OK|MB_ICONSTOP "SixM is installed in $0. Upgrade it there or uninstall it first."
+  Abort
+  check:
+  Call ExtractBroker
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\SixM.exe" check-folder "$INSTDIR\."' $1
+  IfErrors missing
+  StrCmp $1 0 ok
+  StrCmp $1 10 reject
+  missing:
+  MessageBox MB_OK|MB_ICONSTOP "SixM could not check this folder. Check protection history for missing setup files and download Setup again from sixm.win."
+  reject:
+  Abort
+  ok:
+FunctionEnd
+
 Section
   SetShellVarContext current
   SetRegView 64
@@ -70,9 +100,7 @@ Section
   SetErrorLevel 3
   Abort
   directory_ok:
-  InitPluginsDir
-  SetOutPath "$PLUGINSDIR"
-  File "SixM.exe"
+  Call ExtractBroker
   Call WebViewReady
   StrCmp $0 "" 0 deps_done
   DetailPrint "Installing the Microsoft Edge WebView2 Runtime for this user..."
@@ -89,12 +117,17 @@ Section
   File "package.zip"
   SetCompress auto
   StrCpy $1 1
+  StrCpy $2 "install"
+  IfSilent +2
+  StrCpy $2 "install-ui"
   ClearErrors
-  ExecWait '"$PLUGINSDIR\SixM.exe" install "$INSTDIR" "$PLUGINSDIR\package.zip" "${PAYLOAD_HASH}" "${VERSION}"' $1
+  ExecWait '"$PLUGINSDIR\SixM.exe" $2 "$INSTDIR" "$PLUGINSDIR\package.zip" "${PAYLOAD_HASH}" "${BUILD_VERSION}"' $1
   IfErrors failed
-  StrCmp $1 0 register failed
+  StrCmp $1 0 register
+  StrCmp $1 10 explained
   failed:
-  MessageBox MB_OK|MB_ICONSTOP "SixM could not finish installation. Check %TEMP%\SixM-setup.log for the reason." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "SixM could not run Setup. Check $TEMP\SixM-setup.log and your antivirus protection history for missing files. Download Setup again from sixm.win." /SD IDOK
+  explained:
   SetErrorLevel 5
   Abort
   register:
@@ -149,7 +182,8 @@ Section "Uninstall"
   IfErrors refused
   StrCmp $1 0 clean refused
   refused:
-  MessageBox MB_OK|MB_ICONSTOP "Close SixM and retry uninstalling from Windows Installed Apps." /SD IDOK
+  ; SixM keeps running in the tray when its window is closed (Start with Windows): closing the window is not enough.
+  MessageBox MB_OK|MB_ICONSTOP "SixM could not be uninstalled while it runs. Quit SixM from its tray icon (right-click the SixM icon near the clock, then Quit SixM) and retry uninstalling from Windows Installed Apps." /SD IDOK
   SetErrorLevel 6
   Abort
   clean:
@@ -160,6 +194,12 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\Classes\${SCHEME}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   protocol_kept:
+  ; Start with Windows (the launcher writes it): "SixM.exe uninstall" above removed it when it starts this installation
+  ; (any case or form of the path); this exact match is a second check.
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "SixM Launcher"
+  StrCmp $0 '"$INSTDIR\sixm.exe" --background' 0 startup_kept
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "SixM Launcher"
+  startup_kept:
   Delete "$SMPROGRAMS\${PRODUCT}\${PRODUCT}.lnk"
   Delete "$SMPROGRAMS\${PRODUCT}\Roll back SixM.lnk"
   RMDir "$SMPROGRAMS\${PRODUCT}"
