@@ -9,7 +9,10 @@ param(
     [ValidatePattern('^$|^[a-fA-F0-9]{40}$')][string]$PublisherThumbprint='',
     [string]$SignTool,
     [uri]$TimestampUrl,
-    [ValidatePattern('^$|^[0-9a-f]{12}$')][string]$TestRegistration=''
+    [ValidatePattern('^$|^[0-9a-f]{12}$')][string]$TestRegistration='',
+    # A silent hotfix of the package's launcher version: Setup becomes build <version>.<Hotfix> (0.2.41.1). Players keep
+    # seeing <version>; installed agents from 0.2.41 install it without a notice. 0 = a normal (visible) release.
+    [ValidateRange(0,65535)][int]$Hotfix=0
 )
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -33,6 +36,7 @@ try {
         try {$release=$reader.ReadToEnd() | ConvertFrom-Json} finally {$reader.Dispose()}
         $version=$release.launcherVersion
         if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {throw 'Invalid launcher version'}
+        $build=if ($Hotfix) {"$version.$Hotfix"} else {$version}
         if ($PublisherThumbprint) {
             $launcher=Join-Path $stage 'checked-launcher.exe'
             [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry('sixm_launcher.exe'),$launcher)
@@ -71,6 +75,8 @@ try {
         "!define PRODUCT ""$product"""
         "!define KEY ""Software\Microsoft\Windows\CurrentVersion\Uninstall\$product"""
         "!define VERSION ""$version"""
+        "!define BUILD_VERSION ""$build"""
+        "!define VI_VERSION ""$version.$Hotfix"""
         "!define RELEASE_AUDIENCE ""$audience"""
         "!define PAYLOAD_HASH ""$PackageSha256"""
     )
@@ -91,7 +97,7 @@ try {
     [IO.File]::Copy("$stage/SixM Setup.exe",$out,$false)
     $hash=(Get-FileHash -LiteralPath $out).Hash
     [IO.File]::WriteAllText("$out.sha256","$hash  SixM Setup.exe"+[Environment]::NewLine)
-    Write-Output "$version $hash $out"
+    Write-Output "$build $hash $out"
 } finally {
     $resolved=[IO.Path]::GetFullPath($stage)
     if ([IO.Path]::GetDirectoryName($resolved) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and

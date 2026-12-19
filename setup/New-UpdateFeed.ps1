@@ -22,7 +22,8 @@ $sha=[Security.Cryptography.SHA256]::Create()
 try {$pin=[BitConverter]::ToString($sha.ComputeHash($Certificate.RawData)).Replace('-','')} finally {$sha.Dispose()}
 if ($pin -ne $ExpectedFeedPin -or !$Certificate.HasPrivateKey) {throw 'Wrong update-signing identity'}
 $version=$item.VersionInfo.ProductVersion
-if ($item.Name -cne 'SixM Setup.exe' -or $version -notmatch '^\d+\.\d+\.\d+$') {throw 'Unexpected installer filename or version'}
+# A visible release (0.2.41) or a hotfix build (0.2.41.1, never .0). Publish-Installer decides which feed carries it.
+if ($item.Name -cne 'SixM Setup.exe' -or $version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.[1-9][0-9]*)?$') {throw 'Unexpected installer filename or version'}
 if ($PublisherThumbprint) {
     $sig=Get-AuthenticodeSignature -LiteralPath $item.FullName
     if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $PublisherThumbprint) {throw 'A public feed can only advertise a trusted Authenticode-signed installer'}

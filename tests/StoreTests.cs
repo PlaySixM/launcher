@@ -62,6 +62,32 @@ internal static class StoreTests {
         InstallStore.Remove(root);
         Require(File.Exists(Path.Combine(root,"user-owned.txt")) && !Directory.Exists(InstallStore.Slot(root,initial)),
                 "Uninstall did not respect generation ownership.");
+        string hotfix = Path.Combine(scratch, "hotfix");
+        Directory.CreateDirectory(hotfix);
+        string metadata = Path.Combine(hotfix, "desktop.ini");
+        File.WriteAllText(metadata, "keep");
+        string other = Path.Combine(hotfix, "personal.txt");
+        File.WriteAllText(other, "keep");
+        rejected = false;
+        try { InstallStore.CheckDirectory(hotfix); } catch (IOException) { rejected = true; }
+        Require(rejected && File.ReadAllText(other) == "keep", "Setup accepted a nonempty folder.");
+        File.Delete(other); // This test created the fixture above.
+        InstallStore.Install(hotfix,b,InstallStore.Hash(b),"0.2.0.3",broker);
+        InstallStore.Install(hotfix,b,InstallStore.Hash(b),"0.2.0.4",broker);
+        Require(InstallStore.ActiveBuild(hotfix,InstallStore.Read(hotfix))=="0.2.0.4","Build marker missing.");
+        rejected = false;
+        try { InstallStore.Install(hotfix,b,InstallStore.Hash(b),"0.2.0.3",broker); }
+        catch (IOException) { rejected = true; }
+        Require(rejected && InstallStore.ActiveBuild(hotfix,InstallStore.Read(hotfix))=="0.2.0.4",
+                "Setup allowed a silent downgrade.");
+        InstallStore.Rollback(hotfix);
+        var reverted = InstallStore.Read(hotfix);
+        Require(InstallStore.ActiveBuild(hotfix,reverted)=="0.2.0.3" &&
+                InstallStore.Declined(reverted,DateTime.UtcNow)=="0.2.0.4" &&
+                InstallStore.Declined(reverted,DateTime.UtcNow.AddDays(4))==null, "Hotfix rollback failed.");
+        InstallStore.Remove(hotfix);
+        Require(File.ReadAllText(metadata)=="keep","Uninstall removed existing folder metadata.");
+        Console.WriteLine("Hotfix ordering, rollback window and folder safeguards passed.");
         Console.WriteLine("Clean install, update integrity, upgrade, repair, rollback and removal passed.");
     }
 }

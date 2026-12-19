@@ -2,7 +2,8 @@
 # profile is used; this script sends no input and never starts the game.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$OldPackage,[Parameter(Mandatory)][string]$NewPackage,
-    [Parameter(Mandatory)][string]$Icon,[Parameter(Mandatory)][string]$WebViewBootstrapper)
+    [Parameter(Mandatory)][string]$Icon,[Parameter(Mandatory)][string]$WebViewBootstrapper,
+    [int]$NewHotfix=0)  # build the new installer as a hotfix build (<version>.<NewHotfix>)
 $ErrorActionPreference='Stop'
 $token=[guid]::NewGuid().ToString('N').Substring(0,12)
 $work=Join-Path ([IO.Path]::GetTempPath()) "SixM Setup QA $token"
@@ -19,14 +20,20 @@ function Active {[IO.Path]::Combine($install,(State).active)}
 $common=@{Icon=$Icon; WebViewBootstrapper=$WebViewBootstrapper; TestRegistration=$token}
 foreach ($i in @(@($OldPackage,'old'),@($NewPackage,'new'))) {
     $pkg=$i[0]; $pin=((Get-Content "$pkg.sha256" -Raw).Trim() -split '\s+')[0]
-    & "$PSScriptRoot/Build-Setup.ps1" @common -Package $pkg -PackageSha256 $pin -Destination "$work/$($i[1])"
+    $hotfix=if ($i[1] -eq 'new') {$NewHotfix} else {0}
+    & "$PSScriptRoot/Build-Setup.ps1" @common -Package $pkg -PackageSha256 $pin -Destination "$work/$($i[1])" -Hotfix $hotfix
 }
 $old="$work\old\SixM Setup.exe"; $new="$work\new\SixM Setup.exe"
 Check (!(Test-Path $reg) -and !(Test-Path $profile) -and !(Test-Path $install)) 'QA environment is already in use'
+# The QA install's first launch writes the per-user startup entry ("Start with Windows") and its uninstall removes it, so
+# keep this PC's own entry and put it back afterwards.
+$runKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$runBefore=(Get-ItemProperty $runKey -ErrorAction SilentlyContinue).'SixM Launcher'
 try {
     Exe $old "/S /D=$install"
     $oldVersion=(Get-Item $old).VersionInfo.ProductVersion; $newVersion=(Get-Item $new).VersionInfo.ProductVersion
-    Check ((Get-ItemProperty $reg).DisplayVersion -eq $oldVersion) 'Installed Apps missing'
+    $visible={param($v) ($v -split '\.')[0..2] -join '.'}  # Installed Apps shows the visible version, not a hotfix build
+    Check ((Get-ItemProperty $reg).DisplayVersion -eq (& $visible $oldVersion)) 'Installed Apps missing'
     $desktop=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) "SixM Launcher Test $token.lnk"
     $menu=Join-Path ([Environment]::GetFolderPath('Programs')) "SixM Launcher Test $token/SixM Launcher Test $token.lnk"
     Check ((Test-Path $desktop) -and (Test-Path $menu)) 'Shortcuts missing'
@@ -53,13 +60,13 @@ try {
         & "$work\test.exe" "$work\test.pfx" $password $new $install
         Check ($LASTEXITCODE -eq 0) 'Update verification failed'
     } finally {$key.Dispose(); $cert.Dispose(); if (Test-Path "$work/test.pfx") {Remove-Item -LiteralPath "$work/test.pfx"}}
-    Check ((Get-ItemProperty $reg).DisplayVersion -eq $newVersion -and (State).previous) 'Upgrade did not activate and retain previous'
+    Check ((Get-ItemProperty $reg).DisplayVersion -eq (& $visible $newVersion) -and (State).previous -and (State).highest -eq $newVersion) 'Upgrade did not activate and retain previous'
     $victim="$(Active)/launcher_ui/launcher/launcher.css"; [IO.File]::AppendAllText($victim,'tamper')
     Exe "$install/SixM.exe" '--verify' 1
     Exe $new "/S /D=$install"; Exe "$install/SixM.exe" '--verify'
     Exe "$install/SixM.exe" '--rollback'
     $rollbackVersion=(Get-Content "$(Active)/freeroam-version.json" -Raw | ConvertFrom-Json).launcherVersion
-    Check ($rollbackVersion -eq $oldVersion -and (Get-ItemProperty $reg).DisplayVersion -eq $oldVersion) 'Rollback failed'
+    Check ($rollbackVersion -eq (& $visible $oldVersion) -and (Get-ItemProperty $reg).DisplayVersion -eq (& $visible $oldVersion)) 'Rollback failed'
     Exe "$install/SixM.exe" '--rollback'
     Exe "$(Active)/sixm_launcher.exe" ('--profile "'+$profile+'" --offscreen --page home --screenshot "'+$work+'\upgraded.bmp"')
     Check ((Get-Content "$profile/preservation.txt") -eq $token) 'Upgrade lost user data'
@@ -70,6 +77,8 @@ try {
     Check ((Get-Content "$profile/preservation.txt") -eq $token) 'Uninstall removed profile'
     "PASS clean install, first launch, signed upgrade, repair, rollback, uninstallation and retained settings. Evidence $work"
 } finally {
+    if ($runBefore) {Set-ItemProperty $runKey 'SixM Launcher' $runBefore}
+    else {Remove-ItemProperty $runKey 'SixM Launcher' -ErrorAction SilentlyContinue}
     # Keep first-launch images and logs. If verification failed, leave the isolated install for diagnosis.
     if (!(Test-Path $reg)) {foreach ($f in $old,$new) {Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue}}
 }
