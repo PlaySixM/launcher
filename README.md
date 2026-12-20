@@ -2,17 +2,15 @@
 
 SixM is a multiplayer platform for shared freeroam in a supported game installation. **SixM Online** is its official world. Players can meet at the marina, see one another on the map and request shared vehicles through the in-game menu. Each player runs the game on their own PC. A separate dedicated server manages the session and distributes player and vehicle updates.
 
-> **Public beta · Windows x64** — [Download 0.2.43.4 and its SHA-256 checksum](https://github.com/PlaySixM/launcher/releases/tag/v0.2.43.4). The launcher may display 0.2.43 after this hotfix.
+> **Public beta · Windows x64** — [Download 0.2.44 and its SHA-256 checksum](https://github.com/PlaySixM/launcher/releases/tag/v0.2.44).
 
 **The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** holds the source of the Windows installer, the updater and rollback under the [SixM Community License](LICENSE) (versions published before the change stay under MPL-2.0), and hosts the installer on its [Releases](https://github.com/PlaySixM/launcher/releases) page. The desktop application and multiplayer runtime inside Setup are distributed as binaries only.
 
-## What changed in 0.2.43.4
+## Playing the beta
 
-Two players on the testing server confirmed smoother passenger movement and matching parked cars at the marina after teleporting. The production gameplay server updates separately.
+Exit SixM from the system tray and reopen it to update. To join, select SixM Online and load your game. After loading, allow about 20–30 seconds to reach the marina, the shared starting area. Your home settings can change where you start. Press **F8** to open the SixM menu.
 
-This build also fixes the **Update required** request, adds a tray option for prepared updates and links Installations to storage settings. Setup explains why a folder was rejected. See the [release notes](https://github.com/PlaySixM/launcher/releases/tag/v0.2.43.4) for test coverage.
-
-**Known issues** include missing engine audio, wheel motion and exhaust for passengers, radio differences, traffic disappearing on approach and pedestrians moving in lines. Other players can still freeze or glide. Police, arrests and vehicle damage may differ across screens. Furniture editing can stall, and opening the pause menu or settings can interrupt your connection.
+Some features still need in-game testing. See the [0.2.44 release](https://github.com/PlaySixM/launcher/releases/tag/v0.2.44) before updating.
 
 ## Download
 
@@ -34,7 +32,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 1. Download **SixM Setup.exe** from one of the sources above. The download page and the `.sha256` file on each GitHub release list its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
-   Get-FileHash ".\SixM-Setup-v0.2.43.4.exe" -Algorithm SHA256
+   Get-FileHash ".\SixM-Setup-v0.2.44.exe" -Algorithm SHA256
    ~~~
 
 2. Run **SixM Setup.exe**, choose where to install the **launcher**, then launch SixM. This directory holds the launcher application. You select your existing game and host in the next steps.

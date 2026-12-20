@@ -12,6 +12,7 @@ param(
     [ValidatePattern('^$|^[0-9a-f]{12}$')][string]$TestRegistration='',
     # A silent hotfix of the package's launcher version: Setup becomes build <version>.<Hotfix> (0.2.41.1). Players keep
     # seeing <version>; installed agents from 0.2.41 install it without a notice. 0 = a normal (visible) release.
+    [switch]$PublicBeta,
     [ValidateRange(0,65535)][int]$Hotfix=0
 )
 $ErrorActionPreference='Stop'
@@ -48,6 +49,9 @@ try {
     if ($TestRegistration) {$product+=" Test $TestRegistration"}
     # The authenticated archive describes its tested delivery path. Signing a
     # private QA package must not make it eligible for the public update feed.
+    if ($PublicBeta -and ($TestRegistration -or $Hotfix -or $PublisherThumbprint -or !$FeedCertificateSha256 -or $release.launcherAccountChannel -cne 'production')) {
+        throw 'Public beta requires a production package, a pinned feed and a visible release.'
+    }
     $audience='Private candidate'
     if (!$TestRegistration -and $PublisherThumbprint -and $FeedCertificateSha256 -and
         $release.channel -ceq 'public-alpha' -and $release.launcherAccountChannel -ceq 'production' -and
@@ -56,7 +60,7 @@ try {
     } elseif (!$TestRegistration -and !$PublisherThumbprint -and $FeedCertificateSha256) {
         # Updates enabled without a paid Authenticode identity: the feed signature (pinned above) is what the
         # updater trusts. Whether this build goes on the feed is the owner's call after testing it (New-UpdateFeed -OwnerTested).
-        $audience='Public alpha, owner tested'
+        $audience=if ($PublicBeta) {'Public beta, incomplete in-game testing'} else {'Public alpha, owner tested'}
     }
     $config='internal static class Build { internal const string Product = "'+$product+'"; internal static readonly string FeedPin = "'+$FeedCertificateSha256+'"; }'
     [IO.File]::WriteAllText("$stage/Build.cs",$config)

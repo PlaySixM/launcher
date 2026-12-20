@@ -3,13 +3,19 @@ param(
     [Parameter(Mandatory)][string]$Installer,
     [Parameter(Mandatory)][string]$OutFile,
     [ValidatePattern('^$|^[0-9a-fA-F]{40}$')][string]$PublisherThumbprint='',
+    [switch]$OwnerApprovedBeta,
     [switch]$OwnerTested,   # no Authenticode identity yet: the owner tested this exact installer in game and approved it
     [Parameter(Mandatory)][System.Security.Cryptography.X509Certificates.X509Certificate2]$Certificate,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedFeedPin
 )
 $ErrorActionPreference='Stop'
 $item=Get-Item -LiteralPath $Installer
-if ($PublisherThumbprint) {
+if ($OwnerApprovedBeta) {
+    if ($OwnerTested -or $PublisherThumbprint -or $item.VersionInfo.Comments -cne 'Public beta, incomplete in-game testing' -or
+        $item.VersionInfo.ProductVersion -cnotmatch '^\d+\.\d+\.\d+$') {
+        throw 'Owner approval for incomplete gameplay testing applies only to a visible public beta installer.'
+    }
+} elseif ($PublisherThumbprint) {
     if ($item.VersionInfo.Comments -cne 'Public alpha with verified clean Online profile') {
         throw 'This installer is ineligible for the public feed. Require a production release qualified on a clean native Online profile.'
     }
