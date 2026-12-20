@@ -93,6 +93,23 @@ internal static class SixM {
     internal static Func<string,Downloaded> Downloader = Download;  // TestAgent.cs replaces it
     // Repair (launcher exit 77): the same signed feeds, but the running build itself also qualifies (reinstalled).
     static Downloaded RepairDownload(string floor) { return DownloadVerified(floor, FeedPin, Fetch, SkipBuild, true); }
+    // Only an explicit repair retries. Restart a partial installer from byte zero.
+    // Keep feed inspection and checksum validation outside the retry boundary.
+    static byte[] FetchRepair(Func<string,long,Stream,byte[]> fetch, string url, long limit, Stream output) {
+        try { return fetch(url, limit, output); }
+        catch (Exception e) {
+            WebException web = e as WebException ?? e.InnerException as WebException;
+            if (!(e is EndOfStreamException) && (web == null ||
+                (web.Status != WebExceptionStatus.Timeout && web.Status != WebExceptionStatus.ConnectFailure &&
+                 web.Status != WebExceptionStatus.ReceiveFailure && web.Status != WebExceptionStatus.ConnectionClosed &&
+                 web.Status != WebExceptionStatus.KeepAliveFailure))) throw;
+            if (Abandon.IsCancellationRequested) throw;
+            if (output != null) { output.SetLength(0); output.Position = 0; }
+            Log("Repair download interrupted. Retrying once.");
+            if (Abandon.Token.WaitHandle.WaitOne(500)) throw;
+            return fetch(url, limit, output);
+        }
+    }
     internal static Func<string,Downloaded> Repairer = RepairDownload;  // TestAgent.cs replaces it
     internal static Downloaded DownloadVerified(string floor,string pin,Func<string,long,Stream,byte[]> fetch) {
         return DownloadVerified(floor, pin, fetch, null, false);
@@ -115,7 +132,7 @@ internal static class SixM {
             Release r = null; byte[] envelope = null;
             foreach (var feed in new[]{BuildFeed, ReleaseFeed}) {
                 try {
-                    var bytes = fetch(feed, 65536, null);
+                    var bytes = orEqual ? FetchRepair(fetch, feed, 65536, null) : fetch(feed, 65536, null);
                     var candidate = Inspect(bytes, pin);
                     if (skip != null && InstallStore.Rank(candidate.version) == InstallStore.Rank(skip)) {
                         Log(feed + ": " + candidate.version + " was rolled back recently; not offered yet.");
@@ -130,7 +147,11 @@ internal static class SixM {
             directory = Path.Combine(Path.GetTempPath(),"SixM-update-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
             string file = Path.Combine(directory, "SixM Setup.exe");
-            using (var output = new FileStream(file, FileMode.CreateNew)) { fetch(r.url, r.size, output); if (output.Length != r.size) throw new EndOfStreamException(); }
+            using (var output = new FileStream(file, FileMode.CreateNew)) {
+                if (orEqual) FetchRepair(fetch, r.url, r.size, output);
+                else fetch(r.url, r.size, output);
+                if (output.Length != r.size) throw new EndOfStreamException();
+            }
             if (!String.Equals(InstallStore.Hash(file), r.sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Update checksum mismatch.");
             // Retain the authenticated digest in memory until the installer starts.
             return new Downloaded {File=file, Hash=r.sha256, Version=r.version, Feed=envelope};
