@@ -84,8 +84,8 @@ licence later. The SixM name and logos are for the official project only; see
 ## Security
 
 Do not report security problems in public. Use
-[private vulnerability reporting](https://github.com/PlaySixM/launcher/security/advisories/new) or
-email sixmsupport@gmail.com. See [SECURITY.md](SECURITY.md).
+[private vulnerability reporting](https://github.com/PlaySixM/launcher/security/advisories/new).
+See [SECURITY.md](SECURITY.md).
 
 By taking part you agree to the
 [code of conduct](https://github.com/PlaySixM/.github/blob/main/CODE_OF_CONDUCT.md).

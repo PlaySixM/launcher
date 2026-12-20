@@ -1,6 +1,6 @@
 # Report a vulnerability
 
-Report security problems privately through [GitHub's private vulnerability reporting](https://github.com/PlaySixM/launcher/security/advisories/new), or by email to sixmsupport@gmail.com. Do not open a public issue for them.
+Report security problems privately through [GitHub's private vulnerability reporting](https://github.com/PlaySixM/launcher/security/advisories/new). Do not open a public issue for them.
 
 Include the affected launcher version, what you expected and what happened, and a minimal redacted description. Do not attach credentials, live account records, private keys, raw network captures or crash dumps.
 
