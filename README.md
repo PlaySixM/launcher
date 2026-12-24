@@ -2,7 +2,7 @@
 
 SixM is a multiplayer platform for shared freeroam in a supported game installation. **SixM Online** is its official world. Players can meet at the marina, see one another on the map and request shared vehicles through the in-game menu. Each player runs the game on their own PC. A separate dedicated server manages the session and distributes player and vehicle updates.
 
-> **Public beta · Windows x64** — [Download 0.2.44 and its SHA-256 checksum](https://github.com/PlaySixM/launcher/releases/tag/v0.2.44).
+> **Public beta · Windows x64** — [Download 0.2.46 and its SHA-256 checksum](https://github.com/PlaySixM/launcher/releases/tag/v0.2.46).
 
 **The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** holds the source of the Windows installer, the updater and rollback under the [SixM Community License](LICENSE) (versions published before the change stay under MPL-2.0), and hosts the installer on its [Releases](https://github.com/PlaySixM/launcher/releases) page. The desktop application and multiplayer runtime inside Setup are distributed as binaries only.
 
@@ -10,7 +10,7 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 
 Exit SixM from the system tray and reopen it to update. To join, select SixM Online and load your game. After loading, allow about 20–30 seconds to reach the marina, the shared starting area. Your home settings can change where you start. Press **F8** to open the SixM menu.
 
-Some features still need in-game testing. See the [0.2.44 release](https://github.com/PlaySixM/launcher/releases/tag/v0.2.44) before updating.
+Some features still need in-game testing. See the [0.2.46 release](https://github.com/PlaySixM/launcher/releases/tag/v0.2.46) before updating.
 
 ## Download
 
@@ -24,7 +24,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 
 - A Windows 10 or Windows 11 x64 PC and an internet connection. Setup installs Microsoft Edge WebView2 if needed.
 - A compatible local copy of the game. SixM reads the installed game and its build metadata. You supply the game files yourself.
-- A working compatibility host with a free-roam save: **LarpCity 1.3.0** (also 1.3.1 and 1.4-rc.1), **VODKA 0.7.0 to 0.7.6** or **VODKA RDNA 1.4.0**. From v0.2.41 the launcher prepares the host from its installed folder, so the original release ZIP is no longer needed. A host build SixM has not reviewed yet still starts, with a warning. VODKA also needs its Direct3D 12 runtime, installed from VODKA's own launcher (Runtimes).
+- A working compatibility host with a free-roam save: **LarpCity 1.3.0** (also 1.3.1 and 1.4-rc.1), **VODKA 0.7.0 to 0.8.1** or **VODKA RDNA 1.4.0**. From v0.2.41 the launcher prepares the host from its installed folder, so the original release ZIP is no longer needed. A host build SixM has not reviewed yet still starts, with a warning. VODKA also needs its Direct3D 12 runtime, installed from VODKA's own launcher (Runtimes).
 - A SixM account. You can create one during sign-in. Kerosene is optional.
 
 ## Install and sign in
@@ -32,7 +32,7 @@ Setup is not yet Authenticode-signed, so Windows may show an unknown publisher w
 1. Download **SixM Setup.exe** from one of the sources above. The download page and the `.sha256` file on each GitHub release list its SHA-256 checksum. Open PowerShell in your download folder and run the command below. Compare the full hash with the published checksum before running Setup.
 
    ~~~powershell
-   Get-FileHash ".\SixM-Setup-v0.2.44.exe" -Algorithm SHA256
+   Get-FileHash ".\SixM-Setup-v0.2.46.exe" -Algorithm SHA256
    ~~~
 
 2. Run **SixM Setup.exe**, choose where to install the **launcher**, then launch SixM. This directory holds the launcher application. You select your existing game and host in the next steps.
