@@ -11,9 +11,17 @@ The upstream installer restores automatic updates. If a newer client is mandator
 stop rather than bypass the requirement. Manual rollback still verifies the previous
 generation.
 
-This is source only. It does not change existing installations, the binary-only
+The standalone manager is not an installer. It does not change existing installations, the binary-only
 desktop application, runtime, or third-party updaters. Their behavior is not covered
 by this policy. No manual-only desktop release has been certified.
+
+### Publishing a manager candidate
+
+In **Actions → Release Controlled Chaos Manager → Run workflow**, select `main`
+and enter an unused tag such as `v0.2.47-rc1-build.2`. Leave **Create the tag
+and public prerelease** unchecked for a build-only check. Check it to publish
+the Windows x64 EXE and SHA-256 sidecar after verification. The tag points to
+the exact commit used by that run. No installer or proprietary binaries are bundled.
 
 ## Upstream documentation (stock launcher, not this fork)
 

@@ -1,0 +1,74 @@
+name: Release Controlled Chaos Manager
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'New manager tag, e.g. v0.2.47-rc1-build.2'
+        required: true
+        type: string
+      publish:
+        description: 'Create the tag and public prerelease after verification'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+concurrency:
+  group: controlled-chaos-manager-release
+  cancel-in-progress: false
+
+jobs:
+  manager:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag }}
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test installation manager
+        run: .\tests\Test-Source.ps1
+      - name: Build and verify Windows x64 manager
+        run: .\setup\Build-Manager.ps1 -Tag $env:TAG
+      - name: Stage assets, verify digests and publish a new tag
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = $env:GITHUB_REPOSITORY
+          $tag = $env:TAG
+          $sha = $env:GITHUB_SHA
+          $exe = "ControlledChaos-Manager-$tag-win-x64.exe"
+          Set-Location -LiteralPath "dist\$tag"
+          $hash = (Get-FileHash $exe).Hash
+          $notes = @"
+          Unofficial Controlled Chaos manager only (Windows x64, unsigned). Not an installer or game client.
+          Built from $sha. Automatic manager updates are disabled. Proprietary desktop and runtime behavior is not certified.
+          [License](https://github.com/$repo/blob/$sha/LICENSE) and [notices](https://github.com/$repo/blob/$sha/THIRD_PARTY_NOTICES.md) embedded.
+
+          SHA-256: $hash
+          "@
+          $api = "repos/$repo"
+          $refs = gh api "$api/git/matching-refs/tags/$tag" | ConvertFrom-Json
+          if ($LASTEXITCODE -or "refs/tags/$tag" -in $refs.ref) { throw 'Tag exists or lookup failed.' }
+          $draft = gh api -X POST "$api/releases" -f "tag_name=$tag" -f "target_commitish=$sha" `
+            -f "name=Controlled Chaos Manager $tag" -f "body=$notes" -F draft=true -F prerelease=true | ConvertFrom-Json
+          if ($LASTEXITCODE -or !$draft.draft) { throw 'Draft creation failed.' }
+          $release = "$api/releases/$($draft.id)"
+          foreach ($file in $exe,"$exe.sha256") {
+            $asset = gh api -X POST "https://uploads.github.com/$release/assets?name=$file" `
+              -H 'Content-Type: application/octet-stream' --input $file | ConvertFrom-Json
+            if ($LASTEXITCODE -or $asset.digest -ne "sha256:$((Get-FileHash $file).Hash)") {
+              throw "Upload verification failed for $file. Inspect draft $($draft.id)."
+            }
+          }
+          $published = gh api -X PATCH $release -F draft=false -F prerelease=true -f make_latest=false | ConvertFrom-Json
+          if ($LASTEXITCODE -or $published.draft -or $published.assets.Count -ne 2) { throw 'Publication failed.' }
+          $target = gh api "$api/commits/$tag" --jq .sha
+          if ($LASTEXITCODE -or $target -ne $sha) { throw 'Tag does not match the build commit.' }
+          Write-Host $published.html_url
