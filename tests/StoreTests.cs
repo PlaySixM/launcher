@@ -1,3 +1,4 @@
+// Modified by Controlled Chaos: exercise manual-only launches with inert packages.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,10 +36,48 @@ internal static class StoreTests {
         return name;
     }
 
+    static void ManualLaunches(string scratch, string broker) {
+        string root = Path.Combine(scratch, "manual");
+        string package = Package(scratch, "0.2.47");
+        InstallStore.Install(root, package, InstallStore.Hash(package), "0.2.47", broker);
+        string active = InstallStore.Read(root).active;
+        string slot = InstallStore.Slot(root, active);
+        string cache = Directory.CreateDirectory(Path.Combine(root, "update-cache")).FullName;
+        string pending = Path.Combine(cache, "SixM Setup.exe");
+        File.WriteAllText(pending, "inert");
+        File.WriteAllText(Path.Combine(cache, "feed.p7m"), "inert");
+        string oldRoot = SixM.Root;
+        string temp = Environment.GetEnvironmentVariable("TEMP");
+        try {
+            SixM.Root = root;
+            Environment.SetEnvironmentVariable("TEMP", scratch);
+            foreach (int code in new[] {0, 4, 75, 76, 77}) {
+                bool browser = code == 4, background = code >= 75;
+                int starts = 0;
+                int result = SixM.RunManual(browser, background, start => {
+                    starts++;
+                    Require(start.FileName == Path.Combine(slot, "sixm_launcher.exe") && start.WorkingDirectory == slot,
+                            "Unexpected executable or working directory.");
+                    Require(start.Arguments == (browser ? "--select-official-online" : background ? "--background" : ""),
+                            "Launch mode changed.");
+                    return code;
+                });
+                Require(starts == 1 && result == (code == 4 ? 0 : code), "Unexpected restart or exit status.");
+                Require(InstallStore.Read(root).active == active && File.ReadAllText(pending) == "inert",
+                        "Launch touched a cached update or changed generations.");
+            }
+            Console.WriteLine("Manual launches, handoff, cached hotfix, tray update and repair refusal passed.");
+        } finally {
+            Environment.SetEnvironmentVariable("TEMP", temp);
+            SixM.Root = oldRoot;
+        }
+    }
+
     static void Main(string[] args) {
         string scratch = Path.GetFullPath(args[0]);
         string root = Path.Combine(scratch, "installed");
         string broker = Assembly.GetExecutingAssembly().Location;
+        ManualLaunches(scratch, broker);
         string a = Package(scratch,"0.1.0"), b = Package(scratch,"0.2.0");
         InstallStore.Install(root,a,InstallStore.Hash(a),"0.1.0",broker);
         string initial = InstallStore.Read(root).active;

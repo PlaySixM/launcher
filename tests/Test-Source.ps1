@@ -1,3 +1,4 @@
+# Modified by Controlled Chaos: check the production manager separately from the feed harness.
 [CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
@@ -12,6 +13,15 @@ try {
     $sources=@("$scratch\Build.cs","$root\setup\InstallStore.cs","$root\setup\SixM.cs")
     & $compiler /nologo /warn:0 /target:winexe /platform:x64 "/out:$scratch\SixM.exe" @refs @sources
     if ($LASTEXITCODE) {throw 'Installation manager build failed.'}
+    $assembly=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$scratch\SixM.exe"))
+    $methods=$assembly.GetType('SixM',$true).GetMethods([Reflection.BindingFlags]'Static,Public,NonPublic')
+    foreach ($method in $methods) {
+        if ($method.Name -in 'Fetch','DownloadVerified','InstallKept','ApplyUpdate','Repair') {
+            throw "Production manager includes an update path: $($method.Name)"
+        }
+    }
+    & $compiler /nologo /warn:0 /define:FEED_TEST /target:exe /platform:x64 /main:FeedTest "/out:$scratch\FeedTest.exe" @refs @sources "$root\setup\TestFeed.cs"
+    if ($LASTEXITCODE) {throw 'Isolated signed-feed harness build failed.'}
     & $compiler /nologo /warn:0 /target:exe /platform:x64 /main:StoreTests "/out:$scratch\StoreTests.exe" @refs @sources "$PSScriptRoot\StoreTests.cs"
     if ($LASTEXITCODE) {throw 'Store test build failed.'}
     & "$scratch\StoreTests.exe" $scratch
