@@ -1,3 +1,4 @@
+; Modified by Controlled Chaos: require an existing WebView2 runtime.
 Unicode true
 ManifestSupportedOS all
 RequestExecutionLevel user
@@ -103,12 +104,7 @@ Section
   Call ExtractBroker
   Call WebViewReady
   StrCmp $0 "" 0 deps_done
-  DetailPrint "Installing the Microsoft Edge WebView2 Runtime for this user..."
-  File "MicrosoftEdgeWebview2Setup.exe"
-  ExecWait '"$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe" /silent /install' $1
-  Call WebViewReady
-  StrCmp $0 "" 0 deps_done
-  MessageBox MB_OK|MB_ICONSTOP "WebView2 could not be installed. Check your internet connection and run SixM Setup again." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "WebView2 is required. Obtain approval and install it separately before running Setup." /SD IDOK
   SetErrorLevel 4
   Abort
   deps_done:

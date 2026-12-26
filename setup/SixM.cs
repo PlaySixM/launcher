@@ -1,3 +1,4 @@
+// Modified by Controlled Chaos: manual package management only.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -12,11 +13,52 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 internal static class SixM {
-    internal class Release { public int schema; public string version; public string url; public string sha256; public long size; }
-    const string Origin = "https://sixm.win";
     internal static string Root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
     static readonly string Self = System.Reflection.Assembly.GetExecutingAssembly().Location;
-    static string Quote(string path) { return "\"" + path + "\""; }
+    static void Log(string message) {
+        try { File.AppendAllText(Path.Combine(Path.GetTempPath(),"SixM-setup.log"), DateTime.UtcNow.ToString("s") + " " + message + Environment.NewLine); }
+        catch (IOException) {}
+    }
+    internal const int HandedOver = 4, RestartToUpdate = 75, InstallInTray = 76, RepairFiles = 77;
+    internal static bool Crashed(int code) { return unchecked((uint)code) >= 0xC0000000u || unchecked((uint)code) == 0x80000003u; }
+    internal static Func<string,bool> Ask = question => MessageBox.Show(question, "SixM", MessageBoxButtons.YesNo) == DialogResult.Yes;
+
+    static int Launch(ProcessStartInfo start) {
+        using (var child = Process.Start(start)) {
+            child.WaitForExit();
+            return child.ExitCode;
+        }
+    }
+
+    // Keep the root manager in charge even after rollback to a slot containing an older update agent.
+    internal static int RunManual(bool selectOfficial, bool background, Func<ProcessStartInfo,int> launch) {
+        var state = InstallStore.Read(Root);
+        string slot = InstallStore.Slot(Root, state.active);
+        if (selectOfficial && Version.Parse(InstallStore.VersionAt(slot)) < new Version(0,2,20)) return 2;
+        if (background && Version.Parse(InstallStore.VersionAt(slot)) < new Version(0,2,39)) return 2;
+        string arguments = selectOfficial ? "--select-official-online" : background ? "--background" : "";
+        var timer = Stopwatch.StartNew();
+        int code = launch(new ProcessStartInfo(InstallStore.Member(slot,"sixm_launcher.exe"), arguments) {
+            WorkingDirectory = slot, UseShellExecute = false
+        });
+        if (code == HandedOver) return 0;
+        if (code == RestartToUpdate || code == InstallInTray || code == RepairFiles) {
+            const string reason = "Automatic updates and online repair are disabled. Use an approved manual installer.";
+            Log(reason);
+            if (!background && code != InstallInTray)
+                MessageBox.Show(reason, "Controlled Chaos", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return code;
+        }
+        if (Crashed(code) && timer.Elapsed.TotalSeconds < 12 && state.previous != null && !background &&
+            Ask("The launcher closed during startup. Restore the previous installation?"))
+            Mutate(Root, () => InstallStore.Rollback(Root));
+        return code;
+    }
+
+#if FEED_TEST
+    // Upstream signed-feed test harness only. No update transport or installer in the production agent.
+    internal class Release { public int schema; public string version; public string url; public string sha256; public long size; }
+    const string Origin = "https://sixm.win";
     // Cancelled when the launcher hands over to one that already runs: that one's agent installs updates, so this
     // agent's download is stopped instead of finished just to be deleted.
     internal static CancellationTokenSource Abandon = new CancellationTokenSource();
@@ -280,10 +322,6 @@ internal static class SixM {
             } finally { gate.ReleaseMutex(); }
         }
     }
-    static void Log(string message) {
-        try { File.AppendAllText(Path.Combine(Path.GetTempPath(),"SixM-setup.log"), DateTime.UtcNow.ToString("s") + " " + message + Environment.NewLine); }
-        catch (IOException) {}
-    }
     // The launcher's exit codes the agent acts on: 4 = another launcher already runs (it was shown instead), 75 = the
     // player chose "Restart to update" in the launcher's notification, 76 = the launcher sat hidden in the tray (started
     // with --background or closed to the tray) with an update downloaded (update-ready.json) and nothing running (no game,
@@ -291,7 +329,6 @@ internal static class SixM {
     // 77 = Repair SixM's files (0.2.43): a file of this release is missing or changed (antivirus quarantine); the player
     // chose Repair. The agent reinstalls the running build (or a newer one) from the signed feeds, and starts SixM again in
     // the mode it had; if it cannot, it writes repair-failed.json ({"schema":1,"reason":"..."}) for the launcher to show.
-    internal const int HandedOver = 4, RestartToUpdate = 75, InstallInTray = 76, RepairFiles = 77;
     // How SixM starts again after the launcher exited with `code`: the arguments for sixm.exe, or null for no restart.
     // 76 always goes back to the tray; 75 and 77 keep the mode the launcher had.
     internal static string RestartArguments(int code, bool background) {
@@ -301,7 +338,6 @@ internal static class SixM {
     }
     // A real crash of the launcher (an unhandled exception, a fail-fast or a breakpoint: NTSTATUS error codes), not one of
     // its own exits (2 bad arguments, 3 the window could not start and said why, 4, 75, 76, 77).
-    internal static bool Crashed(int code) { return unchecked((uint)code) >= 0xC0000000u || unchecked((uint)code) == 0x80000003u; }
     static string RepairFailedNotice { get { return Path.Combine(Root, "repair-failed.json"); } }
     internal static string RepairFailedText(string reason) {
         return "{\"schema\":1,\"reason\":" + InstallStore.Json.Serialize(reason) + "}";
@@ -447,7 +483,6 @@ internal static class SixM {
         }
         return failed && code == 0 ? 1 : code;
     }
-    internal static Func<string,bool> Ask = question => MessageBox.Show(question, "SixM", MessageBoxButtons.YesNo) == DialogResult.Yes;  // TestAgent.cs
     // Launcher exit 77: reinstall SixM's files from the signed release (the pending update, or the running build again).
     static int Repair(Downloaded file, Task<Downloaded> update, string floor, bool background) {
         string reason = null;
@@ -483,6 +518,7 @@ internal static class SixM {
                 }
             } finally { CleanUpdate(dir); }
     }
+#endif
     static string RootKey(string root) {
         using (var sha = SHA256.Create())
             return InstallStore.Hex(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(root).TrimEnd('\\').ToUpperInvariant())));
@@ -501,16 +537,11 @@ internal static class SixM {
             if (browser && (a.Length != 2 || !String.Equals(a[1],"sixm://join/official-online",StringComparison.Ordinal))) return 2;
             // --background: Windows starts SixM at sign-in (HKCU Run, set by the launcher): the launcher opens in the tray.
             bool quiet = a.Length == 1 && a[0] == "--background";
-            if (a.Length == 0 || browser || quiet) {
-                var state = InstallStore.Read(Root);
-                var agent = InstallStore.Member(InstallStore.Slot(Root,state.active),"SixM.UpdateAgent.exe");
-                if (browser && Version.Parse(InstallStore.VersionAt(Path.GetDirectoryName(agent))) < new Version(0,2,20)) return 2;
-                if (quiet && Version.Parse(InstallStore.VersionAt(Path.GetDirectoryName(agent))) < new Version(0,2,39)) return 2;
-                Process.Start(new ProcessStartInfo(agent,(browser ? "select-official " : quiet ? "run-background " : "run ") + Quote(Root)){UseShellExecute=false});
-                return 0;
+            if (a.Length == 0 || browser || quiet) return RunManual(browser, quiet, Launch);
+            if (a.Length == 2 && (a[0]=="run" || a[0]=="select-official" || a[0]=="run-background")) {
+                Root=Path.GetFullPath(a[1]);
+                return RunManual(a[0]=="select-official", a[0]=="run-background", Launch);
             }
-            if (a.Length == 2 && (a[0]=="run" || a[0]=="select-official")) { Root=Path.GetFullPath(a[1]); return Run(a[0]=="select-official"); }
-            if (a.Length == 2 && a[0]=="run-background") { Root=Path.GetFullPath(a[1]); return Run(false, true); }
             if (a.Length == 2 && a[0]=="check-folder") { InstallStore.CheckDirectory(a[1]); return 0; }
             if (a.Length == 5 && (a[0]=="install" || a[0]=="install-ui")) { Mutate(a[1],()=>InstallStore.Install(a[1],a[2],a[3],a[4],Self)); return 0; }
             if (a.Length == 2 && a[0]=="uninstall") { Mutate(a[1],()=>InstallStore.Remove(a[1])); return 0; }

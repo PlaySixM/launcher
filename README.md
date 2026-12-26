@@ -1,4 +1,21 @@
-# SixM Launcher
+# Controlled Chaos - unofficial installation manager for SixM
+
+**Modified by Controlled Chaos from v0.2.47.** The production manager does not poll
+update feeds, download packages, apply cached hotfixes, or install on exit. Tray,
+restart-to-update and online repair requests cannot replace packages. Setup stops
+if WebView2 is missing. The upstream signed-feed harness is test-only.
+
+For a change or repair, close the launcher and game, obtain approval for the exact
+package and hashes, then use a separately verified installer built from this fork.
+The upstream installer restores automatic updates. If a newer client is mandatory,
+stop rather than bypass the requirement. Manual rollback still verifies the previous
+generation.
+
+This is source only. It does not change existing installations, the binary-only
+desktop application, runtime, or third-party updaters. Their behavior is not covered
+by this policy. No manual-only desktop release has been certified.
+
+## Upstream documentation (stock launcher, not this fork)
 
 SixM is a multiplayer platform for shared freeroam in a supported game installation. **SixM Online** is its official world. Players can meet at the marina, see one another on the map and request shared vehicles through the in-game menu. Each player runs the game on their own PC. A separate dedicated server manages the session and distributes player and vehicle updates.
 

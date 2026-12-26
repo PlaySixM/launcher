@@ -1,3 +1,4 @@
+# Modified by Controlled Chaos: compile upstream update logic only for the isolated feed tests.
 # Tests the real installers under a unique Installed Apps ID. A fresh launcher/WebView
 # profile is used; this script sends no input and never starts the game.
 [CmdletBinding()]
@@ -55,7 +56,7 @@ try {
         [IO.File]::WriteAllBytes("$work/test.pfx",$cert.Export('Pfx',$password))
         [IO.File]::WriteAllText("$work/Build.cs",'internal static class Build { internal const string Product="SixM Launcher Test"; internal static readonly string FeedPin=""; }')
         $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-        & $compiler /nologo /warn:0 /optimize+ /main:FeedTest "/out:$work\test.exe" /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll "$work\Build.cs" "$PSScriptRoot\SixM.cs" "$PSScriptRoot\InstallStore.cs" "$PSScriptRoot\TestFeed.cs"
+        & $compiler /nologo /warn:0 /optimize+ /define:FEED_TEST /main:FeedTest "/out:$work\test.exe" /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll "$work\Build.cs" "$PSScriptRoot\SixM.cs" "$PSScriptRoot\InstallStore.cs" "$PSScriptRoot\TestFeed.cs"
         Check ($LASTEXITCODE -eq 0) 'Feed test did not compile'
         & "$work\test.exe" "$work\test.pfx" $password $new $install
         Check ($LASTEXITCODE -eq 0) 'Update verification failed'
