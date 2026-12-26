@@ -2,14 +2,15 @@ name: Release Controlled Chaos Manager
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'New manager tag, e.g. v0.2.47-rc1-build.2'
+      mode:
+        description: 'Manager release type'
         required: true
-        type: string
-      publish:
-        description: 'Create the tag and public prerelease after verification'
-        type: boolean
-        default: false
+        type: choice
+        default: Build only
+        options:
+          - Build only
+          - Prerelease
+          - Stable release
 
 permissions:
   contents: write
@@ -23,7 +24,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     env:
-      TAG: ${{ inputs.tag }}
+      RELEASE_MODE: ${{ inputs.mode }}
     defaults:
       run:
         shell: powershell
@@ -33,15 +34,36 @@ jobs:
           persist-credentials: false
       - name: Test installation manager
         run: .\tests\Test-Source.ps1
+      - name: Select pinned manager version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $api = "repos/$env:GITHUB_REPOSITORY"
+          $tags = @(gh api --paginate "$api/tags?per_page=100" --jq '.[].name')
+          if ($LASTEXITCODE) { throw 'Tag lookup failed.' }
+          $tags += @(gh api --paginate "$api/releases?per_page=100" --jq '.[].tag_name')
+          if ($LASTEXITCODE) { throw 'Release lookup failed.' }
+          $tag = .\setup\Get-ManagerTag.ps1 -Mode $env:RELEASE_MODE -Tags $tags
+          Write-Host "$env:RELEASE_MODE - $tag"
+          "TAG=$tag" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build and verify Windows x64 manager
         run: .\setup\Build-Manager.ps1 -Tag $env:TAG
+      - name: Keep unpublished manager and checksum
+        if: inputs.mode == 'Build only'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manager-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/*/*.exe*
+          if-no-files-found: error
       - name: Stage assets, verify digests and publish a new tag
-        if: inputs.publish
+        if: inputs.mode == 'Prerelease' || inputs.mode == 'Stable release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $repo = $env:GITHUB_REPOSITORY
           $tag = $env:TAG
+          $pre = ($env:RELEASE_MODE -eq 'Prerelease').ToString().ToLowerInvariant()
+          $latest = ($env:RELEASE_MODE -eq 'Stable release').ToString().ToLowerInvariant()
           $sha = $env:GITHUB_SHA
           $exe = "ControlledChaos-Manager-$tag-win-x64.exe"
           Set-Location -LiteralPath "dist\$tag"
@@ -57,7 +79,7 @@ jobs:
           $refs = gh api "$api/git/matching-refs/tags/$tag" | ConvertFrom-Json
           if ($LASTEXITCODE -or "refs/tags/$tag" -in $refs.ref) { throw 'Tag exists or lookup failed.' }
           $draft = gh api -X POST "$api/releases" -f "tag_name=$tag" -f "target_commitish=$sha" `
-            -f "name=Controlled Chaos Manager $tag" -f "body=$notes" -F draft=true -F prerelease=true | ConvertFrom-Json
+            -f "name=Controlled Chaos Manager $tag" -f "body=$notes" -F draft=true -F "prerelease=$pre" | ConvertFrom-Json
           if ($LASTEXITCODE -or !$draft.draft) { throw 'Draft creation failed.' }
           $release = "$api/releases/$($draft.id)"
           foreach ($file in $exe,"$exe.sha256") {
@@ -67,7 +89,7 @@ jobs:
               throw "Upload verification failed for $file. Inspect draft $($draft.id)."
             }
           }
-          $published = gh api -X PATCH $release -F draft=false -F prerelease=true -f make_latest=false | ConvertFrom-Json
+          $published = gh api -X PATCH $release -F draft=false -F "prerelease=$pre" -f "make_latest=$latest" | ConvertFrom-Json
           if ($LASTEXITCODE -or $published.draft -or $published.assets.Count -ne 2) { throw 'Publication failed.' }
           $target = gh api "$api/commits/$tag" --jq .sha
           if ($LASTEXITCODE -or $target -ne $sha) { throw 'Tag does not match the build commit.' }

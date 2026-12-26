@@ -3,8 +3,8 @@ param(
     [Parameter(Mandatory)][string]$Tag
 )
 $ErrorActionPreference = 'Stop'
-if ($Tag -cnotmatch '\Av0\.2\.47-rc[1-9][0-9]{0,5}-build\.[1-9][0-9]{0,5}\z') {
-    throw 'Expected a pinned candidate tag such as v0.2.47-rc1-build.2'
+if ($Tag -cnotmatch '\Av0\.2\.47(?:-rc[1-9][0-9]{0,5}(?:-build\.[1-9][0-9]{0,5})?)?\z') {
+    throw 'Expected v0.2.47 or a pinned candidate such as v0.2.47-rc2.'
 }
 $root = Split-Path $PSScriptRoot -Parent
 $commit = git -C $root rev-parse HEAD

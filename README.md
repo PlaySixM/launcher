@@ -15,13 +15,14 @@ The standalone manager is not an installer. It does not change existing installa
 desktop application, runtime, or third-party updaters. Their behavior is not covered
 by this policy. No manual-only desktop release has been certified.
 
-### Publishing a manager candidate
+### Building or publishing the manager
 
 In **Actions → Release Controlled Chaos Manager → Run workflow**, select `main`
-and enter an unused tag such as `v0.2.47-rc1-build.2`. Leave **Create the tag
-and public prerelease** unchecked for a build-only check. Check it to publish
-the Windows x64 EXE and SHA-256 sidecar after verification. The tag points to
-the exact commit used by that run. No installer or proprietary binaries are bundled.
+and choose **Build only** (default) for a downloadable EXE and checksum without
+a tag, **Prerelease** for the next numbered candidate starting at `v0.2.47-rc2`,
+or **Stable release** to publish `v0.2.47` as Latest once. Both publication modes
+stage and verify the files before tagging the build commit. No installer or
+proprietary binaries are bundled.
 
 ## Upstream documentation (stock launcher, not this fork)
 

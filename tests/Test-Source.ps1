@@ -3,6 +3,14 @@
 param()
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
+$selector=Join-Path $root 'setup\Get-ManagerTag.ps1'
+if ((& $selector -Mode 'Build only' -Tags @()) -ne 'v0.2.47-rc2') { throw 'Reserved RC1 was reused.' }
+$tags=@('v0.2.47-rc9','v0.2.47-rc10-build.1','v0.2.48-rc20')
+if ((& $selector -Mode Prerelease -Tags $tags) -ne 'v0.2.47-rc11') { throw 'Incorrect candidate sequence.' }
+if ((& $selector -Mode 'Stable release' -Tags $tags) -ne 'v0.2.47') { throw 'Incorrect stable version.' }
+$rejected=$false
+try { & $selector -Mode 'Stable release' -Tags @('v0.2.47') } catch { $rejected=$true }
+if (!$rejected) { throw 'Existing stable tag was reused.' }
 $scratch=Join-Path ([IO.Path]::GetTempPath()) ('SixM-source-test-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($scratch)
 try {
