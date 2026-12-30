@@ -2,7 +2,7 @@
 
 | Component | Use in this source candidate | Distribution |
 | --- | --- | --- |
-| SixM Setup source | Windows installer, manager and release checks | SixM's original installer and updater source is available under the SixM Community License; versions published before the change remain under the Mozilla Public License 2.0. |
+| SixM Setup source | Windows installer, manager and release checks | SixM's original installer and updater source is available under the Mozilla Public License 2.0 |
 | MSix desktop launcher and UI host | Separately supplied executable and runtime interface | Their source, production artwork and credentials are excluded from this tree. The project owner authorised public-alpha distribution of the compiled MSix launcher and runtime on 2026-12-13; they ship only inside the release installers. |
 | Microsoft .NET Framework, Windows APIs and SignTool | Build and platform dependencies | Supplied by Windows or the developer's Windows SDK installation. No Microsoft tool binaries are included. |
 | Microsoft Edge WebView2 | Required desktop rendering runtime | Obtain the approved signed Evergreen bootstrapper through the official Microsoft distribution route and review its redistribution terms before publication. No bootstrapper is in this source tree. |
@@ -17,7 +17,7 @@ The `SixM Setup.exe` files attached to this repository's [Releases](https://gith
 
 | Component | Licence |
 | --- | --- |
-| MSix launcher and runtime (`sixm_launcher.exe`, `sixm-client.exe`, `msix_*.dll`) | Proprietary; binary distribution for the public alpha authorised by the owner |
+| MSix launcher and runtime (`sixm_launcher.exe`, `sixm-client.exe`, `msix_*.dll`) | Mozilla Public License 2.0; source: https://github.com/PlaySixM/launcher-source and https://github.com/PlaySixM/SixM |
 | Kerosene (reviewed heat-clearing code, `notices/Kerosene-MIT.txt`) | MIT |
 | OpenRAGE `or-loader` and its crates (`notices/OpenRAGE-MIT.txt`, `notices/or-loader-crates.md`) | MIT, with crate licences listed |
 | Opus (`notices/Opus-BSD.txt`) | BSD 3-Clause |

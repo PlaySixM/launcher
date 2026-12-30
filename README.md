@@ -4,7 +4,7 @@ SixM is a multiplayer platform for shared freeroam in a supported game installat
 
 > **Public beta · Windows x64** — [Download 0.2.49 and its SHA-256 checksum](https://github.com/PlaySixM/launcher/releases/tag/v0.2.49).
 
-**The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** holds the source of the Windows installer, the updater and rollback under the [SixM Community License](LICENSE) (versions published before the change stay under MPL-2.0), and hosts the installer on its [Releases](https://github.com/PlaySixM/launcher/releases) page. The desktop application and multiplayer runtime inside Setup are distributed as binaries only.
+**The launcher** signs you in, prepares an isolated multiplayer profile and connects you to a compatible server. **This repository** holds the source of the Windows installer, the updater and rollback under the [Mozilla Public License 2.0](LICENSE), and hosts the installer on its [Releases](https://github.com/PlaySixM/launcher/releases) page. The source of the launcher application is in [launcher-source](https://github.com/PlaySixM/launcher-source), and the multiplayer part in [SixM](https://github.com/PlaySixM/SixM).
 
 ## Playing the beta
 
@@ -117,4 +117,4 @@ Report vulnerabilities privately through [GitHub's private vulnerability reporti
 
 ## Licence
 
-The installer and updater source is published under the [SixM Community License](LICENSE): free to use, change and share for SixM, not for other platforms. Earlier versions stay under [MPL-2.0](LICENSE-MPL-2.0.txt). The SixM name and logo are for the official project ([TRADEMARK.md](TRADEMARK.md)); contributions follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [CLA](CLA.md).
+The installer and updater source is published under the [Mozilla Public License 2.0](LICENSE). The SixM name and logo are for the official project ([TRADEMARK.md](TRADEMARK.md)); contributions follow [CONTRIBUTING.md](CONTRIBUTING.md).
